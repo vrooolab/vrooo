@@ -1,0 +1,250 @@
+{
+  "contractVersion": "1.0.0",
+  "config": {
+    "contractVersion": "1.0.0",
+    "configId": "example-illustrative-1",
+    "intersectionId": "I01",
+    "cycleMs": 120000,
+    "quantumMs": 1000,
+    "classes": [
+      {
+        "id": "motorcycle",
+        "weight": 0.3
+      },
+      {
+        "id": "car",
+        "weight": 1
+      },
+      {
+        "id": "heavy",
+        "weight": 1.3
+      }
+    ],
+    "groups": [
+      {
+        "id": "N",
+        "lanes": [
+          {
+            "id": "N1"
+          },
+          {
+            "id": "N2"
+          }
+        ]
+      },
+      {
+        "id": "S",
+        "lanes": [
+          {
+            "id": "S1"
+          },
+          {
+            "id": "S2"
+          }
+        ]
+      },
+      {
+        "id": "E",
+        "lanes": [
+          {
+            "id": "E1"
+          }
+        ]
+      },
+      {
+        "id": "W",
+        "lanes": [
+          {
+            "id": "W1"
+          }
+        ]
+      }
+    ],
+    "phases": [
+      {
+        "id": "P1",
+        "groups": [
+          "N"
+        ],
+        "greenMinMs": 10000,
+        "greenMaxMs": 45000,
+        "greenMinDensityMs": 15000,
+        "greenMaxDensityMs": 50000,
+        "baseGreenMs": 25000,
+        "yellowMs": 3000,
+        "allRedMs": 2000
+      },
+      {
+        "id": "P2",
+        "groups": [
+          "S"
+        ],
+        "greenMinMs": 10000,
+        "greenMaxMs": 45000,
+        "greenMinDensityMs": 15000,
+        "greenMaxDensityMs": 50000,
+        "baseGreenMs": 25000,
+        "yellowMs": 3000,
+        "allRedMs": 2000
+      },
+      {
+        "id": "P3",
+        "groups": [
+          "E"
+        ],
+        "greenMinMs": 10000,
+        "greenMaxMs": 45000,
+        "greenMinDensityMs": 15000,
+        "greenMaxDensityMs": 50000,
+        "baseGreenMs": 25000,
+        "yellowMs": 3000,
+        "allRedMs": 2000
+      },
+      {
+        "id": "P4",
+        "groups": [
+          "W"
+        ],
+        "greenMinMs": 10000,
+        "greenMaxMs": 45000,
+        "greenMinDensityMs": 15000,
+        "greenMaxDensityMs": 50000,
+        "baseGreenMs": 25000,
+        "yellowMs": 3000,
+        "allRedMs": 2000
+      }
+    ],
+    "order": [
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ],
+    "saturation": {
+      "headwayMs": 2000,
+      "startLostMs": 2000
+    },
+    "demand": {
+      "model": "queueArrivalV1",
+      "allocationRule": "proportionalToNeed"
+    },
+    "arrival": {
+      "windowMs": 10000,
+      "tauMs": 30000
+    },
+    "queue": {
+      "medianWindowMs": 3000
+    },
+    "density": {
+      "enterEkv": 40,
+      "exitEkv": 25
+    },
+    "fairness": {
+      "kappa": 1.5
+    },
+    "hybrid": {
+      "enabled": false,
+      "decisionIntervalMs": 5000,
+      "maxStepMs": 5000,
+      "hysteresisMs": 1000,
+      "gapOut": {
+        "enabled": false,
+        "gapMs": 3000
+      }
+    },
+    "dataQuality": {
+      "staleAfterMs": 3000,
+      "recoverMs": 10000,
+      "maxQueueJumpEkv": 15
+    }
+  },
+  "state": null,
+  "observation": {
+    "contractVersion": "1.0.0",
+    "timeMs": 60000,
+    "source": "simulator",
+    "groups": [
+      {
+        "groupId": "N",
+        "queue": {
+          "motorcycle": 12,
+          "car": 8,
+          "heavy": 3
+        },
+        "arrivals": {
+          "fromMs": 59000,
+          "toMs": 60000,
+          "counts": {
+            "motorcycle": 1,
+            "car": 1,
+            "heavy": 0
+          }
+        },
+        "valid": true
+      },
+      {
+        "groupId": "S",
+        "queue": {
+          "motorcycle": 8,
+          "car": 5,
+          "heavy": 1
+        },
+        "arrivals": {
+          "fromMs": 59000,
+          "toMs": 60000,
+          "counts": {
+            "motorcycle": 1,
+            "car": 0,
+            "heavy": 0
+          }
+        },
+        "valid": true
+      },
+      {
+        "groupId": "E",
+        "queue": {
+          "motorcycle": 3,
+          "car": 2,
+          "heavy": 0
+        },
+        "arrivals": {
+          "fromMs": 59000,
+          "toMs": 60000,
+          "counts": {
+            "motorcycle": 0,
+            "car": 0,
+            "heavy": 0
+          }
+        },
+        "valid": true
+      },
+      {
+        "groupId": "W",
+        "queue": {
+          "motorcycle": 2,
+          "car": 1,
+          "heavy": 0
+        },
+        "arrivals": {
+          "fromMs": 59000,
+          "toMs": 60000,
+          "counts": {
+            "motorcycle": 0,
+            "car": 0,
+            "heavy": 0
+          }
+        },
+        "valid": true
+      }
+    ]
+  },
+  "signal": {
+    "contractVersion": "1.0.0",
+    "cycleIndex": 3,
+    "cycleElapsedMs": 30000,
+    "activePhaseId": "P1",
+    "stage": "green",
+    "stageElapsedMs": 30000,
+    "completedGreensMs": {}
+  }
+}

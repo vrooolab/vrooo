@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VROOO Simulasi 2D</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <h1>VROOO <span>simulasi 2D</span></h1>
+      <p class="lede">Dua persimpangan dengan lalu lintas yang sama persis. Kiri memakai lampu <em>fixed-time</em>, kanan memakai engine adaptif VROOO. Ini simulasi, bukan pengukuran di jalan nyata.</p>
+    </header>
+
+    <section class="controls" aria-label="Pengaturan simulasi">
+      <label>Skenario
+        <select id="scenario"></select>
+      </label>
+      <label>Kiri (pembanding)
+        <select id="left"></select>
+      </label>
+      <label>Kanan (adaptif)
+        <select id="right"></select>
+      </label>
+      <label>Persepsi
+        <select id="perception">
+          <option value="perfect">Sempurna</option>
+          <option value="noisy">Berderau (miss 15%, salah kelas, dropout 2%)</option>
+        </select>
+      </label>
+      <label>Seed
+        <input id="seed" type="number" min="1" max="9999" value="1">
+      </label>
+      <label>Kecepatan
+        <select id="speed">
+          <option value="1">1x</option>
+          <option value="4">4x</option>
+          <option value="10">10x</option>
+          <option value="30" selected>30x</option>
+          <option value="60">60x</option>
+          <option value="120">120x</option>
+        </select>
+      </label>
+      <div class="buttons">
+        <button id="play" type="button">Jeda</button>
+        <button id="restart" type="button">Ulang</button>
+      </div>
+    </section>
+    <p class="scenario-desc" id="scenario-desc"></p>
+    <p class="clock" id="clock" aria-live="off"></p>
+    <p class="legend vehicles" id="vehicle-legend"></p>
+
+    <main class="grid">
+      <section class="side" aria-labelledby="title-left">
+        <h2 id="title-left"></h2>
+        <canvas id="canvas-left" role="img" aria-label="Persimpangan kiri"></canvas>
+        <div class="info" id="info-left"></div>
+        <div class="planbar" id="plan-left" aria-label="Rencana hijau siklus ini"></div>
+        <dl class="metrics" id="metrics-left"></dl>
+      </section>
+      <section class="side" aria-labelledby="title-right">
+        <h2 id="title-right"></h2>
+        <canvas id="canvas-right" role="img" aria-label="Persimpangan kanan"></canvas>
+        <div class="info" id="info-right"></div>
+        <div class="planbar" id="plan-right" aria-label="Rencana hijau siklus ini"></div>
+        <dl class="metrics" id="metrics-right"></dl>
+      </section>
+    </main>
+
+    <section class="compare" aria-label="Perbandingan">
+      <p class="banner" id="banner">Menunggu kendaraan pertama lewat.</p>
+      <div class="charts">
+        <figure>
+          <figcaption>Rata-rata tunggu kumulatif (detik)</figcaption>
+          <canvas id="chart-wait" role="img" aria-label="Grafik rata-rata tunggu kumulatif"></canvas>
+        </figure>
+        <figure>
+          <figcaption>Antrean total (kendaraan)</figcaption>
+          <canvas id="chart-queue" role="img" aria-label="Grafik antrean total"></canvas>
+        </figure>
+      </div>
+      <p class="legend" id="legend"></p>
+    </section>
+
+    <footer class="foot">
+      <p><strong>Cara membaca.</strong> Lampu di dekat garis berhenti menunjukkan hijau, kuning, atau merah. Batang di bawah gambar adalah rencana hijau siklus ini (angka kecil adalah selisih terhadap rencana Webster). Garis vertikal menunjukkan posisi dalam siklus.</p>
+      <p><strong>Batas model.</strong> Satu lajur ekuivalen per arah, semua kendaraan lurus, tanpa pejalan kaki, lalu lintas kiri. Antrean dimodelkan dengan headway pelepasan per kendaraan, bukan car-following, jadi gerak kendaraan di layar adalah visualisasi dari model itu. Bobot ekv, headway, dan skenario adalah asumsi, belum dikalibrasi ke lokasi nyata.</p>
+    </footer>
+  </div>
+  <script type="module" src="dist/web/src/main.js"></script>
+</body>
+</html>

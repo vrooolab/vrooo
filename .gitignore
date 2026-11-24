@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+web/dist/
+
+# Local tooling & editor
+.claude/
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Env & logs
+.env
+.env.*
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

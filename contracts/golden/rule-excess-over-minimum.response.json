@@ -1,0 +1,185 @@
+{
+  "status": "ok",
+  "contractVersion": "1.0.0",
+  "engineVersion": "0.1.0",
+  "plan": {
+    "contractVersion": "1.0.0",
+    "cycleIndex": 0,
+    "plannedAtMs": 60000,
+    "reason": "cycleStart",
+    "mode": "normal",
+    "fallback": false,
+    "phases": [
+      {
+        "phaseId": "P1",
+        "greenMs": 45000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 0,
+        "deltaFromBaseMs": 20000
+      },
+      {
+        "phaseId": "P2",
+        "greenMs": 35000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 50000,
+        "deltaFromBaseMs": 10000
+      },
+      {
+        "phaseId": "P3",
+        "greenMs": 10000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 90000,
+        "deltaFromBaseMs": -15000
+      },
+      {
+        "phaseId": "P4",
+        "greenMs": 10000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 105000,
+        "deltaFromBaseMs": -15000
+      }
+    ],
+    "groupRedMs": {
+      "N": 72000,
+      "S": 82000,
+      "E": 107000,
+      "W": 107000
+    }
+  },
+  "state": {
+    "contractVersion": "1.0.0",
+    "engineVersion": "0.1.0",
+    "cycleIndex": 0,
+    "lastTimeMs": 60000,
+    "mode": "normal",
+    "fallback": {
+      "active": false,
+      "sinceMs": null,
+      "recoveringSinceMs": null
+    },
+    "groups": {
+      "N": {
+        "lambdaHatEkvPerS": null,
+        "arrivalWindowStartMs": 59000,
+        "arrivalWindowEkv": 1.3,
+        "queueSamples": [
+          {
+            "timeMs": 60000,
+            "ekv": 15.5
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      },
+      "S": {
+        "lambdaHatEkvPerS": null,
+        "arrivalWindowStartMs": 59000,
+        "arrivalWindowEkv": 0.3,
+        "queueSamples": [
+          {
+            "timeMs": 60000,
+            "ekv": 8.7
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      },
+      "E": {
+        "lambdaHatEkvPerS": null,
+        "arrivalWindowStartMs": 59000,
+        "arrivalWindowEkv": 0,
+        "queueSamples": [
+          {
+            "timeMs": 60000,
+            "ekv": 2.9
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      },
+      "W": {
+        "lambdaHatEkvPerS": null,
+        "arrivalWindowStartMs": 59000,
+        "arrivalWindowEkv": 0,
+        "queueSamples": [
+          {
+            "timeMs": 60000,
+            "ekv": 1.6
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      }
+    },
+    "lastGreensMs": {
+      "P1": 45000,
+      "P2": 35000,
+      "P3": 10000,
+      "P4": 10000
+    },
+    "lastPlan": {
+      "plannedAtMs": 60000,
+      "reason": "cycleStart",
+      "mode": "normal",
+      "fallback": false
+    }
+  },
+  "diagnostics": {
+    "groups": [
+      {
+        "groupId": "N",
+        "queueEkv": 15.5,
+        "arrivalRateHatEkvPerS": 0
+      },
+      {
+        "groupId": "S",
+        "queueEkv": 8.7,
+        "arrivalRateHatEkvPerS": 0
+      },
+      {
+        "groupId": "E",
+        "queueEkv": 2.9,
+        "arrivalRateHatEkvPerS": 0
+      },
+      {
+        "groupId": "W",
+        "queueEkv": 1.6,
+        "arrivalRateHatEkvPerS": 0
+      }
+    ],
+    "phases": [
+      {
+        "phaseId": "P1",
+        "requiredGreenMs": 33000,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      },
+      {
+        "phaseId": "P2",
+        "requiredGreenMs": 19400,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      },
+      {
+        "phaseId": "P3",
+        "requiredGreenMs": 7800,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      },
+      {
+        "phaseId": "P4",
+        "requiredGreenMs": 5200,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      }
+    ],
+    "notes": [
+      "lambdaHat belum tersedia untuk N, S, E, W; diperlakukan 0.",
+      "Aturan excessOverMinimum."
+    ]
+  }
+}

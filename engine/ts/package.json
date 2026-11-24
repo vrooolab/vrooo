@@ -1,0 +1,19 @@
+{
+  "name": "@vrooo/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "VROOO decision engine (TypeScript). Fungsi murni sesuai ../../contracts.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "golden": "node scripts/generate-golden.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2"
+  }
+}

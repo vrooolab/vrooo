@@ -1,0 +1,11 @@
+{
+  "status": "rejected",
+  "contractVersion": "1.0.0",
+  "engineVersion": "0.1.0",
+  "error": {
+    "code": "TIME_NOT_MONOTONIC",
+    "message": "timeMs 89000 tidak lebih besar dari panggilan sebelumnya 89000",
+    "path": "observation.timeMs"
+  },
+  "safeAction": "useBasePlan"
+}

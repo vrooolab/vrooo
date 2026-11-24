@@ -1,0 +1,11 @@
+{
+  "status": "rejected",
+  "contractVersion": "1.0.0",
+  "engineVersion": "0.1.0",
+  "error": {
+    "code": "CONFIG_INFEASIBLE",
+    "message": "SR-10: mode highDensity: jumlah batas bawah 120000 > G_total 100000",
+    "path": "config.phases"
+  },
+  "safeAction": "useBasePlan"
+}

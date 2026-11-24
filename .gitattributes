@@ -1,0 +1,16 @@
+# Akhiran baris LF di semua berkas teks, termasuk di Windows.
+# Golden vectors dan skema dibandingkan oleh banyak implementasi, jadi perbedaan akhiran baris tidak boleh masuk.
+* text=auto eol=lf
+
+# Berkas biner (belum ada, disiapkan agar tidak rusak bila ditambahkan)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff2 binary
+*.mp4 binary
+*.pdf binary
+
+# Hasil bangkitan: ringkas di diff
+**/package-lock.json linguist-generated=true

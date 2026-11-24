@@ -1,0 +1,232 @@
+{
+  "status": "ok",
+  "contractVersion": "1.0.0",
+  "engineVersion": "0.1.0",
+  "plan": {
+    "contractVersion": "1.0.0",
+    "cycleIndex": 1,
+    "plannedAtMs": 180000,
+    "reason": "cycleStart",
+    "mode": "normal",
+    "fallback": false,
+    "phases": [
+      {
+        "phaseId": "P1",
+        "greenMs": 23000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 0,
+        "deltaFromBaseMs": -2000
+      },
+      {
+        "phaseId": "P2",
+        "greenMs": 22000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 28000,
+        "deltaFromBaseMs": -3000
+      },
+      {
+        "phaseId": "P3",
+        "greenMs": 45000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 55000,
+        "deltaFromBaseMs": 20000
+      },
+      {
+        "phaseId": "P4",
+        "greenMs": 10000,
+        "yellowMs": 3000,
+        "allRedMs": 2000,
+        "startOffsetMs": 105000,
+        "deltaFromBaseMs": -15000
+      }
+    ],
+    "groupRedMs": {
+      "N": 94000,
+      "S": 95000,
+      "E": 72000,
+      "W": 107000
+    }
+  },
+  "state": {
+    "contractVersion": "1.0.0",
+    "engineVersion": "0.1.0",
+    "cycleIndex": 1,
+    "lastTimeMs": 180000,
+    "mode": "normal",
+    "fallback": {
+      "active": false,
+      "sinceMs": null,
+      "recoveringSinceMs": null
+    },
+    "groups": {
+      "N": {
+        "lambdaHatEkvPerS": 0.8,
+        "arrivalWindowStartMs": 179000,
+        "arrivalWindowEkv": 0.3,
+        "queueSamples": [
+          {
+            "timeMs": 177000,
+            "ekv": 17
+          },
+          {
+            "timeMs": 178000,
+            "ekv": 17.3
+          },
+          {
+            "timeMs": 179000,
+            "ekv": 15.5
+          },
+          {
+            "timeMs": 180000,
+            "ekv": 15.8
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      },
+      "S": {
+        "lambdaHatEkvPerS": 0.15,
+        "arrivalWindowStartMs": 179000,
+        "arrivalWindowEkv": 0,
+        "queueSamples": [
+          {
+            "timeMs": 177000,
+            "ekv": 9.3
+          },
+          {
+            "timeMs": 178000,
+            "ekv": 9.6
+          },
+          {
+            "timeMs": 179000,
+            "ekv": 9.9
+          },
+          {
+            "timeMs": 180000,
+            "ekv": 8.7
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      },
+      "E": {
+        "lambdaHatEkvPerS": 0.324434,
+        "arrivalWindowStartMs": 179000,
+        "arrivalWindowEkv": 1,
+        "queueSamples": [
+          {
+            "timeMs": 177000,
+            "ekv": 2.9
+          },
+          {
+            "timeMs": 178000,
+            "ekv": 2.9
+          },
+          {
+            "timeMs": 179000,
+            "ekv": 2.9
+          },
+          {
+            "timeMs": 180000,
+            "ekv": 2.9
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      },
+      "W": {
+        "lambdaHatEkvPerS": 0.06,
+        "arrivalWindowStartMs": 179000,
+        "arrivalWindowEkv": 0.3,
+        "queueSamples": [
+          {
+            "timeMs": 177000,
+            "ekv": 1.6
+          },
+          {
+            "timeMs": 178000,
+            "ekv": 1.6
+          },
+          {
+            "timeMs": 179000,
+            "ekv": 1.6
+          },
+          {
+            "timeMs": 180000,
+            "ekv": 1.6
+          }
+        ],
+        "validSinceMs": 60000,
+        "invalidSinceMs": null
+      }
+    },
+    "lastGreensMs": {
+      "P1": 23000,
+      "P2": 22000,
+      "P3": 45000,
+      "P4": 10000
+    },
+    "lastPlan": {
+      "plannedAtMs": 180000,
+      "reason": "cycleStart",
+      "mode": "normal",
+      "fallback": false
+    }
+  },
+  "diagnostics": {
+    "groups": [
+      {
+        "groupId": "N",
+        "queueEkv": 16.4,
+        "arrivalRateHatEkvPerS": 0.8
+      },
+      {
+        "groupId": "S",
+        "queueEkv": 9.45,
+        "arrivalRateHatEkvPerS": 0.15
+      },
+      {
+        "groupId": "E",
+        "queueEkv": 2.9,
+        "arrivalRateHatEkvPerS": 0.324434
+      },
+      {
+        "groupId": "W",
+        "queueEkv": 1.6,
+        "arrivalRateHatEkvPerS": 0.06
+      }
+    ],
+    "phases": [
+      {
+        "phaseId": "P1",
+        "requiredGreenMs": 45000,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      },
+      {
+        "phaseId": "P2",
+        "requiredGreenMs": 41857.142857,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      },
+      {
+        "phaseId": "P3",
+        "requiredGreenMs": 129393.914539,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      },
+      {
+        "phaseId": "P4",
+        "requiredGreenMs": 17909.090909,
+        "lowerBoundMs": 10000,
+        "upperBoundMs": 45000
+      }
+    ],
+    "notes": [
+      "Aturan proportionalToNeed, pengali s = 0.518092."
+    ]
+  }
+}

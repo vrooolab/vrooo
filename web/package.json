@@ -1,0 +1,14 @@
+{
+  "name": "@vrooo/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Tampilan 2D simulasi VROOO: dua persimpangan berdampingan dengan lalu lintas identik.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node ../engine/ts/node_modules/typescript/bin/tsc -p tsconfig.json",
+    "typecheck": "node ../engine/ts/node_modules/typescript/bin/tsc -p tsconfig.json --noEmit",
+    "serve": "node serve.mjs",
+    "start": "npm run build && node serve.mjs"
+  }
+}

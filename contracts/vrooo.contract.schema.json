@@ -1,0 +1,488 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:vrooo:contract:1",
+  "title": "VROOO decision engine contract",
+  "description": "Kontrak data antara Perception, Decision Engine, dan Controller. Satu sumber kebenaran lintas bahasa (TypeScript, Rust, simulator). Semua durasi adalah bilangan bulat milidetik. Semua objek bersifat ketat (additionalProperties: false). Aturan semantik yang tidak bisa dinyatakan JSON Schema ada di README.md (SR dan PL).",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$",
+      "description": "Pengenal. Huruf diikuti huruf, angka, garis bawah, atau strip. Maksimum 32 karakter."
+    },
+    "Ms": { "type": "integer", "minimum": 0, "description": "Milidetik, bilangan bulat tak negatif." },
+    "PosMs": { "type": "integer", "minimum": 1, "description": "Milidetik, bilangan bulat positif." },
+    "Count": { "type": "integer", "minimum": 0 },
+    "ContractVersion": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "description": "Semver. Mayor 1. Engine menerima mayor yang sama dan minor yang tidak lebih baru dari miliknya."
+    },
+    "PlanReason": {
+      "type": "string",
+      "enum": ["cycleStart", "decisionPoint", "gapOut", "fallback"]
+    },
+    "Mode": { "type": "string", "enum": ["normal", "highDensity"] },
+    "ClassCounts": {
+      "type": "object",
+      "description": "Hitungan kendaraan per kelas (unit murni, bukan ekv). Kunci adalah id kelas di Config.classes.",
+      "propertyNames": { "$ref": "#/$defs/Id" },
+      "additionalProperties": { "$ref": "#/$defs/Count" }
+    },
+    "MsById": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/Id" },
+      "additionalProperties": { "$ref": "#/$defs/Ms" }
+    },
+
+    "Config": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Konfigurasi persimpangan. Dipegang pemanggil, dikirim ke engine pada tiap panggilan. Berganti hanya di batas siklus (ODV 1.4).",
+      "required": [
+        "contractVersion", "configId", "intersectionId", "cycleMs", "quantumMs",
+        "classes", "groups", "phases", "order", "saturation", "demand",
+        "arrival", "queue", "density", "fairness", "hybrid", "dataQuality"
+      ],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "configId": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Label versi konfigurasi, dicatat di log." },
+        "intersectionId": { "$ref": "#/$defs/Id" },
+        "cycleMs": { "$ref": "#/$defs/PosMs", "description": "PR-01. Durasi siklus tetap C." },
+        "quantumMs": { "$ref": "#/$defs/PosMs", "description": "Kelipatan pembulatan durasi hijau keluaran. Biasanya 1000." },
+        "classes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "PR-21. Kelas kendaraan dan bobot ekuivalen.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "weight"],
+            "properties": {
+              "id": { "$ref": "#/$defs/Id" },
+              "weight": { "type": "number", "exclusiveMinimum": 0, "description": "Ekv per kendaraan. Mobil = 1." }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Kelompok permintaan (ODV 1.1).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "lanes"],
+            "properties": {
+              "id": { "$ref": "#/$defs/Id" },
+              "lanes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id"],
+                  "properties": {
+                    "id": { "$ref": "#/$defs/Id" },
+                    "signalFree": { "type": "boolean", "default": false, "description": "K11. Lajur tanpa sinyal tidak dihitung dalam queue dan arrivals. Perception wajib mengeluarkannya." }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "phases": {
+          "type": "array",
+          "minItems": 1,
+          "description": "PR-22. Fase sebagai data (K1).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "groups", "greenMinMs", "greenMaxMs", "baseGreenMs", "yellowMs", "allRedMs"],
+            "properties": {
+              "id": { "$ref": "#/$defs/Id" },
+              "groups": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/Id" } },
+              "greenMinMs": { "$ref": "#/$defs/Ms", "description": "PR-04." },
+              "greenMaxMs": { "$ref": "#/$defs/Ms", "description": "PR-05." },
+              "greenMinDensityMs": { "$ref": "#/$defs/Ms", "description": "PR-06. Bila tidak ada, memakai greenMinMs." },
+              "greenMaxDensityMs": { "$ref": "#/$defs/Ms", "description": "PR-07. Bila tidak ada, memakai greenMaxMs." },
+              "baseGreenMs": { "$ref": "#/$defs/Ms", "description": "PR-19. Hijau baseline, juga rencana fallback." },
+              "yellowMs": { "$ref": "#/$defs/Ms", "description": "PR-02." },
+              "allRedMs": { "$ref": "#/$defs/Ms", "description": "PR-03." },
+              "pedestrianGreenMinMs": { "$ref": "#/$defs/Ms", "default": 0, "description": "g_ped (ODV 4.1). K9: 0 pada v1." }
+            }
+          }
+        },
+        "order": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Id" },
+          "description": "Urutan fase dalam siklus. v1: permutasi dari seluruh id fase."
+        },
+        "saturation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["headwayMs", "startLostMs"],
+          "properties": {
+            "headwayMs": { "$ref": "#/$defs/PosMs", "description": "PR-09. h: milidetik per ekv." },
+            "startLostMs": { "$ref": "#/$defs/Ms", "description": "PR-10. L_start." }
+          }
+        },
+        "demand": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model", "allocationRule"],
+          "properties": {
+            "model": {
+              "type": "string",
+              "enum": ["queueOnly", "queueArrivalV1", "queueArrivalV2"],
+              "description": "A1, A2, A3 pada ODV 9.4."
+            },
+            "rhoMax": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "Wajib bila model = queueArrivalV2." },
+            "allocationRule": {
+              "type": "string",
+              "enum": ["proportionalToNeed", "excessOverMinimum"],
+              "description": "K12. Aturan pembagian anggaran hijau (ODV 6.3). Default yang disarankan: proportionalToNeed. excessOverMinimum untuk ablation A8."
+            }
+          }
+        },
+        "arrival": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["windowMs", "tauMs"],
+          "properties": {
+            "windowMs": { "$ref": "#/$defs/PosMs", "description": "PR-12. Delta t lambda." },
+            "tauMs": { "$ref": "#/$defs/PosMs", "description": "PR-11. Konstanta waktu EMA." }
+          }
+        },
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["medianWindowMs"],
+          "properties": {
+            "medianWindowMs": { "$ref": "#/$defs/PosMs", "description": "K2. Jendela median untuk N_i(t_plan)." }
+          }
+        },
+        "density": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enterEkv", "exitEkv"],
+          "properties": {
+            "enterEkv": { "type": "number", "minimum": 0, "description": "PR-08. N_hi." },
+            "exitEkv": { "type": "number", "minimum": 0, "description": "PR-08. N_lo." }
+          }
+        },
+        "fairness": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kappa"],
+          "properties": {
+            "kappa": { "type": "number", "minimum": 0, "description": "PR-23. R_max,i = kappa * R_base,i. Nilai besar berarti batas tidak mengikat." },
+            "minGreenFraction": { "type": "number", "minimum": 0, "maximum": 1, "description": "Opsional. Hijau fase tidak boleh kurang dari pecahan ini dari baseGreenMs (alias delta_base di ODV 7.2)." }
+          }
+        },
+        "hybrid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "decisionIntervalMs", "maxStepMs", "hysteresisMs", "gapOut"],
+          "properties": {
+            "enabled": { "type": "boolean", "description": "false = perencanaan awal siklus saja (K5, v1)." },
+            "decisionIntervalMs": { "$ref": "#/$defs/PosMs", "description": "PR-15." },
+            "maxStepMs": { "$ref": "#/$defs/Ms", "description": "PR-14." },
+            "hysteresisMs": { "$ref": "#/$defs/Ms", "description": "PR-16." },
+            "gapOut": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["enabled", "gapMs"],
+              "properties": {
+                "enabled": { "type": "boolean" },
+                "gapMs": { "$ref": "#/$defs/PosMs", "description": "PR-17." }
+              }
+            }
+          }
+        },
+        "dataQuality": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["staleAfterMs", "recoverMs", "maxQueueJumpEkv"],
+          "properties": {
+            "staleAfterMs": { "$ref": "#/$defs/PosMs", "description": "QC-01. Observasi dianggap basi bila lebih tua dari ini." },
+            "recoverMs": { "$ref": "#/$defs/PosMs", "description": "t_recover. Data valid stabil selama ini sebelum keluar dari fallback." },
+            "maxQueueJumpEkv": { "type": "number", "exclusiveMinimum": 0, "description": "QC-03. Lonjakan N antar observasi yang dianggap tidak masuk akal." }
+          }
+        }
+      }
+    },
+
+    "Observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Keluaran Perception atau simulator, satu per tick (K10: 1 Hz).",
+      "required": ["contractVersion", "timeMs", "source", "groups"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "timeMs": { "$ref": "#/$defs/Ms", "description": "Jam monotonik pemanggil. Harus naik ketat antar panggilan." },
+        "source": { "type": "string", "enum": ["camera", "simulator", "replay"] },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["groupId", "queue", "arrivals", "valid"],
+            "properties": {
+              "groupId": { "$ref": "#/$defs/Id" },
+              "queue": { "$ref": "#/$defs/ClassCounts", "description": "DV-01 (unit murni). Kendaraan yang memenuhi kriteria antre pada saat timeMs." },
+              "arrivals": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["fromMs", "toMs", "counts"],
+                "description": "DV-02. Kedatangan yang melintasi garis hulu pada [fromMs, toMs).",
+                "properties": {
+                  "fromMs": { "$ref": "#/$defs/Ms" },
+                  "toMs": { "$ref": "#/$defs/Ms" },
+                  "counts": { "$ref": "#/$defs/ClassCounts" }
+                }
+              },
+              "valid": { "type": "boolean", "description": "DV-07. Hasil QC Perception untuk kelompok ini." },
+              "invalidReasons": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": { "type": "string", "enum": ["frameLoss", "noDetection", "implausibleJump", "lowConfidence"] }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "Signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Status dari Controller (DV-05, DV-06). Controller adalah sumber kebenaran fase dan waktu lampu.",
+      "required": ["contractVersion", "cycleIndex", "cycleElapsedMs", "activePhaseId", "stage", "stageElapsedMs", "completedGreensMs"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "cycleIndex": { "type": "integer", "minimum": 0 },
+        "cycleElapsedMs": { "$ref": "#/$defs/Ms" },
+        "activePhaseId": { "$ref": "#/$defs/Id", "description": "Fase yang sedang hijau. Saat kuning atau all-red, fase yang baru selesai hijau." },
+        "stage": { "type": "string", "enum": ["green", "yellow", "allRed"] },
+        "stageElapsedMs": { "$ref": "#/$defs/Ms" },
+        "completedGreensMs": { "$ref": "#/$defs/MsById", "description": "Hijau aktual fase yang sudah selesai pada siklus ini." }
+      }
+    },
+
+    "GroupState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lambdaHatEkvPerS", "arrivalWindowStartMs", "arrivalWindowEkv", "queueSamples", "validSinceMs", "invalidSinceMs"],
+      "properties": {
+        "lambdaHatEkvPerS": { "type": ["number", "null"], "minimum": 0, "description": "DV-04. null sebelum jendela kedatangan pertama selesai." },
+        "arrivalWindowStartMs": { "type": ["integer", "null"], "minimum": 0 },
+        "arrivalWindowEkv": { "type": "number", "minimum": 0, "description": "Akumulasi kedatangan (ekv) pada jendela berjalan." },
+        "queueSamples": {
+          "type": "array",
+          "maxItems": 120,
+          "description": "Sampel N (ekv) untuk median (K2). Dipangkas ke medianWindowMs.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["timeMs", "ekv"],
+            "properties": {
+              "timeMs": { "$ref": "#/$defs/Ms" },
+              "ekv": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "validSinceMs": { "type": ["integer", "null"], "minimum": 0 },
+        "invalidSinceMs": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+
+    "State": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Ingatan engine. Hanya engine yang menulis. Pemanggil menyimpan dan mengembalikannya apa adanya. Dapat diserialisasi untuk pemulihan setelah mati listrik.",
+      "required": ["contractVersion", "engineVersion", "cycleIndex", "lastTimeMs", "mode", "fallback", "groups", "lastGreensMs", "lastPlan"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "engineVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "cycleIndex": { "type": "integer", "minimum": 0 },
+        "lastTimeMs": { "type": ["integer", "null"], "minimum": 0 },
+        "mode": { "$ref": "#/$defs/Mode", "description": "Ingatan histeresis mode kepadatan (PR-08). Dievaluasi saat perencanaan." },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["active", "sinceMs", "recoveringSinceMs"],
+          "properties": {
+            "active": { "type": "boolean" },
+            "sinceMs": { "type": ["integer", "null"], "minimum": 0 },
+            "recoveringSinceMs": { "type": ["integer", "null"], "minimum": 0 }
+          }
+        },
+        "groups": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/Id" },
+          "additionalProperties": { "$ref": "#/$defs/GroupState" }
+        },
+        "lastGreensMs": { "$ref": "#/$defs/MsById", "description": "Hijau hasil keputusan terakhir per fase." },
+        "lastPlan": {
+          "description": "Metadata rencana yang sedang berlaku. null sebelum perencanaan pertama. Engine memakainya untuk mengembalikan rencana yang sama pada tick di tengah siklus.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["plannedAtMs", "reason", "mode", "fallback"],
+              "properties": {
+                "plannedAtMs": { "$ref": "#/$defs/Ms" },
+                "reason": { "$ref": "#/$defs/PlanReason" },
+                "mode": { "$ref": "#/$defs/Mode" },
+                "fallback": { "type": "boolean" }
+              }
+            }
+          ]
+        }
+      }
+    },
+
+    "Plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Keputusan engine untuk satu siklus. Engine hanya mengusulkan. Controller memeriksa ulang dan yang menyalakan lampu.",
+      "required": ["contractVersion", "cycleIndex", "plannedAtMs", "reason", "mode", "fallback", "phases", "groupRedMs"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "cycleIndex": { "type": "integer", "minimum": 0 },
+        "plannedAtMs": { "$ref": "#/$defs/Ms" },
+        "reason": { "$ref": "#/$defs/PlanReason" },
+        "mode": { "$ref": "#/$defs/Mode", "description": "OV-04. Pada rencana fallback selalu normal." },
+        "fallback": { "type": "boolean", "description": "OV-05. true berarti seluruh hijau sama dengan baseGreenMs." },
+        "phases": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Dalam urutan config.order.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["phaseId", "greenMs", "yellowMs", "allRedMs", "startOffsetMs", "deltaFromBaseMs"],
+            "properties": {
+              "phaseId": { "$ref": "#/$defs/Id" },
+              "greenMs": { "$ref": "#/$defs/Ms", "description": "OV-01." },
+              "yellowMs": { "$ref": "#/$defs/Ms" },
+              "allRedMs": { "$ref": "#/$defs/Ms" },
+              "startOffsetMs": { "$ref": "#/$defs/Ms", "description": "Awal hijau fase ini dihitung dari awal siklus." },
+              "deltaFromBaseMs": { "type": "integer", "description": "OV-02. greenMs dikurangi baseGreenMs. Boleh negatif." }
+            }
+          }
+        },
+        "groupRedMs": { "$ref": "#/$defs/MsById", "description": "OV-03. Merah per kelompok pada rencana ini." }
+      }
+    },
+
+    "Diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Untuk log dan evaluasi. Tidak dibaca Controller. Padanan plan_decision di ODV 13.",
+      "required": ["groups", "phases"],
+      "properties": {
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["groupId", "queueEkv", "arrivalRateHatEkvPerS"],
+            "properties": {
+              "groupId": { "$ref": "#/$defs/Id" },
+              "queueEkv": { "type": "number", "minimum": 0 },
+              "arrivalRateHatEkvPerS": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["phaseId", "requiredGreenMs", "lowerBoundMs", "upperBoundMs"],
+            "properties": {
+              "phaseId": { "$ref": "#/$defs/Id" },
+              "requiredGreenMs": { "type": "number", "minimum": 0, "description": "g_req (ODV 6.2)." },
+              "lowerBoundMs": { "$ref": "#/$defs/Ms", "description": "lo_p (ODV 4.1)." },
+              "upperBoundMs": { "$ref": "#/$defs/Ms", "description": "hi_p." }
+            }
+          }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_VERSION_UNSUPPORTED",
+        "CONFIG_INVALID",
+        "CONFIG_INFEASIBLE",
+        "OBSERVATION_INVALID",
+        "SIGNAL_INVALID",
+        "STATE_INCOMPATIBLE",
+        "TIME_NOT_MONOTONIC",
+        "FEATURE_NOT_IMPLEMENTED",
+        "INTERNAL_ERROR"
+      ]
+    },
+
+    "StepRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Satu panggilan engine: step(config, state, observation, signal).",
+      "required": ["contractVersion", "config", "state", "observation", "signal"],
+      "properties": {
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "config": { "$ref": "#/$defs/Config" },
+        "state": { "oneOf": [{ "$ref": "#/$defs/State" }, { "type": "null" }], "description": "null pada panggilan pertama (cold start)." },
+        "observation": { "$ref": "#/$defs/Observation" },
+        "signal": { "$ref": "#/$defs/Signal" }
+      }
+    },
+
+    "StepOk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "contractVersion", "engineVersion", "plan", "state", "diagnostics"],
+      "properties": {
+        "status": { "const": "ok" },
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "engineVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "plan": { "$ref": "#/$defs/Plan" },
+        "state": { "$ref": "#/$defs/State" },
+        "diagnostics": { "$ref": "#/$defs/Diagnostics" }
+      }
+    },
+
+    "StepRejected": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Engine menolak masukan. Pemanggil mempertahankan state sebelumnya dan Controller memakai rencana baseline.",
+      "required": ["status", "contractVersion", "engineVersion", "error", "safeAction"],
+      "properties": {
+        "status": { "const": "rejected" },
+        "contractVersion": { "$ref": "#/$defs/ContractVersion" },
+        "engineVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "error": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "$ref": "#/$defs/ErrorCode" },
+            "message": { "type": "string" },
+            "path": { "type": "string", "description": "Penunjuk ke bidang bermasalah, mis. config.phases[2].greenMaxMs." }
+          }
+        },
+        "safeAction": { "const": "useBasePlan" }
+      }
+    },
+
+    "StepResponse": {
+      "oneOf": [{ "$ref": "#/$defs/StepOk" }, { "$ref": "#/$defs/StepRejected" }]
+    }
+  }
+}

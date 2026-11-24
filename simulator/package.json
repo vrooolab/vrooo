@@ -1,0 +1,13 @@
+{
+  "name": "@vrooo/simulator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Simulator headless VROOO: model lalu lintas antrean, eksekutor sinyal, emulator persepsi, dan runner eksperimen.",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "experiment": "node scripts/run-experiment.ts",
+    "typecheck": "node ../engine/ts/node_modules/typescript/bin/tsc --noEmit"
+  }
+}
