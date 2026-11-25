@@ -6,7 +6,7 @@
 
 | Direktori | Isi |
 |---|---|
-| [`docs/`](docs/ODV.md) | Definisi variabel dan rumus ([`ODV.md`](docs/ODV.md)). Arsip: keputusan desain awal ([`DEV.md`](docs/archive/DEV.md)) dan catatan variabel awal ([`BEGINNING.md`](docs/archive/BEGINNING.md)) di [`docs/archive/`](docs/archive/) |
+| [`docs/`](docs/guide/README.md) | **Panduan belajar** ([`docs/guide/`](docs/guide/README.md): gambaran umum, istilah, rumus, membaca simulator 2D, eksperimen, peta kode). Definisi formal variabel dan rumus ([`ODV.md`](docs/ODV.md)). Arsip: keputusan desain awal ([`DEV.md`](docs/archive/DEV.md)) dan catatan variabel awal ([`BEGINNING.md`](docs/archive/BEGINNING.md)) di [`docs/archive/`](docs/archive/) |
 | [`contracts/`](contracts/README.md) | JSON Schema kontrak decision engine (`v1.0.0`), contoh, golden test vectors, dan skrip validasi |
 | [`engine/ts/`](engine/ts/README.md) | Decision engine referensi (TypeScript murni, tanpa dependensi runtime) |
 | [`simulator/`](simulator/README.md) | Simulator headless, emulator persepsi, baseline Webster, dan runner eksperimen |

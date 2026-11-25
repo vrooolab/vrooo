@@ -1,7 +1,7 @@
 # Operational Definition of Variables (ODV)
 ## VROOO: Autonomous Adaptive Traffic Signal System, versi 2.2
 
-Dokumen ini menggantikan daftar variabel luas di [BEGINNING.md](archive/BEGINNING.md) dengan definisi operasional yang mengikuti keputusan desain di [DEV.md](archive/DEV.md). Keduanya kini arsip: ODV adalah acuan yang berlaku.
+Dokumen ini menggantikan daftar variabel luas di [BEGINNING.md](archive/BEGINNING.md) dengan definisi operasional yang mengikuti keputusan desain di [DEV.md](archive/DEV.md). Keduanya kini arsip: ODV adalah acuan yang berlaku. Penjelasan bertahap dengan contoh angka ada di [panduan](guide/README.md).
 
 Status: **keputusan desain K1 sampai K11 sudah ditetapkan atau diterima (bagian 12).** Nilai parameter masih draf. Nilai bertanda `[TBD]` sengaja belum dikunci karena harus berasal dari baseline persimpangan dan eksperimen. Nilai bertanda `[usulan]` adalah titik awal yang boleh diubah.
 
