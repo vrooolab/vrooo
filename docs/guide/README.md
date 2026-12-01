@@ -20,7 +20,7 @@ Bila panduan dan ODV berbeda, **ODV yang benar**. Beri tahu agar panduan diperba
 |---|---|
 | Anggota baru, ingin paham gambaran besar | 01, lalu 02 (sekilas), lalu 05 sambil membuka simulator |
 | Peneliti atau penulis laporan | 01, 02, 04, 06, 08 |
-| Pengembang engine atau simulator | 01, 03, 04, 07, 08 |
+| Pengembang engine atau simulator | 01, 03, 04, 07, 09, 08 |
 | Perangkat keras dan persepsi (kamera) | 01, 03 (bagian fallback), 07 (kontrak), 08 |
 | Hanya ingin menilai hasil simulasi 2D | 05, lalu 06 |
 
@@ -34,6 +34,7 @@ Bila panduan dan ODV berbeda, **ODV yang benar**. Beri tahu agar panduan diperba
 6. [Eksperimen dan hasil](06-experiments-and-results.md): desain eksperimen, baseline dan ablation, cara membaca laporan, ringkasan hasil, dan batas kesimpulan.
 7. [Peta kode dan kontrak](07-code-map-and-contract.md): modul, alur data, cara mengubah atau menambah sesuatu, pengujian.
 8. [Batasan dan pertanyaan terbuka](08-limitations-and-open-questions.md): apa yang belum ada, ancaman terhadap validitas, dan ide lanjutan.
+9. [Pilihan simulasi di dalam kode](09-options-in-code.md): apa yang berbeda di kode ketika skenario, kontroler adaptif (A1 sampai A8), persepsi, dan seed diubah.
 
 ## Konvensi penulisan
 
