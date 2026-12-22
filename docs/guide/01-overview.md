@@ -92,7 +92,7 @@ Folder yang direncanakan tetapi belum ada: `perception/` (kamera dan YOLO), `con
 - Tampilan 2D dua persimpangan berdampingan.
 - Hasil eksperimen pertama (10 seed).
 
-**Belum ada:** koreksi hijau di tengah fase (hybrid) dan gap-out, persimpangan multi-lajur, fase pedestrian, belok, rantai kamera nyata, controller dan perangkat keras, tampilan 3D. Rinciannya di [08](08-limitations-and-open-questions.md).
+**Belum ada:** koreksi hijau di tengah fase (hybrid) dan gap-out, persimpangan multi-lajur, fase pedestrian, belok, rantai kamera nyata, controller dan perangkat keras, komunikasi antar-perangkat dan penyimpanan data (rancangan: [`../deployment.md`](../deployment.md)), tampilan 3D. Rinciannya di [08](08-limitations-and-open-questions.md).
 
 ## 1.8 Asumsi utama yang perlu diingat
 

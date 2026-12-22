@@ -14,7 +14,8 @@ Bagian ini jujur tentang apa yang **belum** ada, apa yang bisa membuat hasil men
 | **Belok kiri langsung** | Belum dimodelkan | Ditandai per lajur di konfigurasi, simulator mengabaikannya |
 | **Persepsi nyata** (kamera, YOLO, tracker) | Belum ada | Simulator hanya meniru keluarannya |
 | **Controller dan perangkat keras** | Belum ada | Prototipe Controller + Safety hanya di simulator |
-| **Komunikasi antar-persimpangan, daya surya** | Belum ada | |
+| **Komunikasi antar-perangkat dalam satu persimpangan** (satu perangkat per lengan, satu perangkat keputusan) dan **penyimpanan data** | Belum ada | Rancangan di [`../deployment.md`](../deployment.md) |
+| **Komunikasi antar-persimpangan** (koordinasi, platoon) dan daya surya | Belum ada | Di luar lingkup tahap ini |
 | **Tampilan 3D, situs publik** | Belum ada | Tampilan 2D sudah ada |
 | **Implementasi engine kedua (Rust)** | Belum dimulai | Golden vectors dan tes sifat sudah siap sebagai ukuran kesesuaian |
 
@@ -66,7 +67,7 @@ Urutan di bawah mengikuti ketergantungan, bukan jadwal:
 2. **Perbaiki `lanes`** pada kebutuhan hijau agar persimpangan multi-lajur benar.
 3. **Hybrid dan gap-out**, lalu ablation A4 dan A5.
 4. **Persepsi offline** pada video lapangan: ukur kesalahan hitung antrean dan kelas, kalibrasi `h` dan `w_c`, dan jadikan data sebagai masukan simulator.
-5. **Controller dan Safety** pada perangkat nyata (mikrokontroler terpisah sebagai pengawas), lampu LED di maket, uji injeksi kegagalan.
+5. **Controller dan Safety** pada perangkat nyata (mikrokontroler terpisah sebagai pengawas), lampu LED di maket, uji injeksi kegagalan. Rancangan penerapan multi-perangkat (satu perangkat per lengan dan satu perangkat keputusan) ada di [`../deployment.md`](../deployment.md).
 6. **Migrasi engine ke Rust** dengan golden vectors yang sama.
 7. **Tampilan 3D dan situs publik** untuk edukasi, dengan label bahwa itu simulasi.
 

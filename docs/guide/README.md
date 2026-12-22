@@ -7,7 +7,8 @@ Panduan ini menjelaskan **cara berpikir, istilah, rumus, dan cara membaca alat-a
 | Dokumen | Fungsi | Kapan dibaca |
 |---|---|---|
 | **Panduan ini** | Penjelasan bertahap, contoh angka, cara membaca | Saat belajar atau menjelaskan ke orang lain |
-| [`../ODV.md`](../ODV.md) | Definisi formal variabel, parameter, rumus, dan keputusan desain (K1 sampai K12). **Acuan yang berlaku** | Saat butuh definisi yang tepat |
+| [`../ODV.md`](../ODV.md) | Definisi formal variabel, parameter, rumus, dan keputusan desain (K1 sampai K13). **Acuan yang berlaku** | Saat butuh definisi yang tepat |
+| [`../deployment.md`](../deployment.md) | Rancangan penerapan multi-perangkat (draf): peran perangkat, keselamatan, aliran data, penyimpanan, dashboard | Saat merencanakan perangkat keras dan jaringan |
 | [`../../contracts/README.md`](../../contracts/README.md) | Kontrak data (skema, aturan SR dan PL, versi) | Saat menyentuh format pesan |
 | README tiap modul ([`engine`](../../engine/ts/README.md), [`simulator`](../../simulator/README.md), [`web`](../../web/README.md)) | Cara menjalankan dan isi berkas | Saat bekerja di modul itu |
 | [`../archive/`](../archive/) | Catatan awal dan keputusan desain dari tahap pertama | Hanya untuk sejarah |

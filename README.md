@@ -15,7 +15,7 @@
 
 ## Prasyarat
 
-- **Node.js >= 24** (menjalankan `.ts` langsung lewat type stripping)
+- **Node.js >= 24** (menjalankan `.ts` langsung lewat type stripping). Di Raspberry Pi OS (Debian 13) `apt` hanya menyediakan Node 20, jadi pasang tarball resmi, lihat [`docs/deployment.md`](docs/deployment.md)
 - **Python 3** (opsional, untuk skrip validasi di `contracts/tools/`)
 
 ## Menjalankan secara lokal
@@ -60,4 +60,4 @@ npm start
 ## Status saat ini
 
 - **Sudah ada:** Kontrak v1.0.0 + golden vectors, engine referensi TypeScript v0.1.0, simulator headless, dan tampilan 2D perbandingan.
-- **Belum diimplementasikan:** Penyesuaian dinamis tengah siklus (`hybrid`) dan `gap-out`, dukungan multi-fase per kelompok, fase pedestrian, implementasi Rust, serta integrasi kamera/YOLO di lapangan.
+- **Belum diimplementasikan:** Penyesuaian dinamis tengah siklus (`hybrid`) dan `gap-out`, dukungan multi-fase per kelompok, fase pedestrian, implementasi Rust, integrasi kamera/YOLO di lapangan, serta penerapan multi-perangkat di Raspberry Pi (rancangan: [`docs/deployment.md`](docs/deployment.md)).

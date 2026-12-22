@@ -1,9 +1,9 @@
 # Operational Definition of Variables (ODV)
-## VROOO: Autonomous Adaptive Traffic Signal System, versi 2.2
+## VROOO: Autonomous Adaptive Traffic Signal System, versi 2.4
 
 Dokumen ini menggantikan daftar variabel luas di [BEGINNING.md](archive/BEGINNING.md) dengan definisi operasional yang mengikuti keputusan desain di [DEV.md](archive/DEV.md). Keduanya kini arsip: ODV adalah acuan yang berlaku. Penjelasan bertahap dengan contoh angka ada di [panduan](guide/README.md).
 
-Status: **keputusan desain K1 sampai K11 sudah ditetapkan atau diterima (bagian 12).** Nilai parameter masih draf. Nilai bertanda `[TBD]` sengaja belum dikunci karena harus berasal dari baseline persimpangan dan eksperimen. Nilai bertanda `[usulan]` adalah titik awal yang boleh diubah.
+Status: **keputusan desain K1 sampai K13 sudah ditetapkan atau diterima (bagian 12).** Nilai parameter masih draf. Nilai bertanda `[TBD]` sengaja belum dikunci karena harus berasal dari baseline persimpangan dan eksperimen. Nilai bertanda `[usulan]` adalah titik awal yang boleh diubah.
 
 ---
 
@@ -407,6 +407,7 @@ Status **Disepakati** berarti dijawab langsung dalam diskusi. **Diterima** berar
 | `K10` | Satuan waktu dan frekuensi | Semua durasi bilangan bulat milidetik. Engine dipanggil 1 Hz untuk keputusan, sedangkan waktu lampu dihitung controller | Diterima |
 | `K11` | Belok kiri langsung | Ditandai per lajur di `Config` (`signalFree`). Simulator v1 boleh mengabaikannya dulu | Diterima |
 | `K12` | Aturan alokasi hijau saat surplus atau defisit | `proportionalToNeed` (bagian 6.3). Aturan lama `excessOverMinimum` tetap tersedia lewat `demand.allocationRule` untuk ablation `A8`. Meminimalkan estimasi tundaan ditunda | Diputuskan atas permintaan "putuskan surplus dulu"; dapat diubah |
+| `K13` | Penerapan lapangan multi-perangkat | Satu perangkat per lengan (persepsi, lampu, jadwal baseline lokal) dan satu perangkat keputusan yang menjalankan engine untuk seluruh persimpangan. Keselamatan bertumpu pada jadwal berbasis waktu dan fallback lokal, bukan pada pesan jaringan. Koordinasi antar-persimpangan di luar lingkup. Rincian: [`deployment.md`](deployment.md) | Disepakati |
 
 ---
 
@@ -458,6 +459,7 @@ Kunci `N`, `S`, `E`, `W` hanyalah contoh id kelompok permintaan. Id sebenarnya d
 | Versi | Perubahan |
 |---|---|
 | 1 (BEGINNING.md) | Daftar variabel luas, tanpa pemisahan peran |
+| 2.4 | Menambah keputusan `K13`: penerapan lapangan multi-perangkat (satu perangkat per lengan dan satu perangkat keputusan), rincian di [deployment.md](deployment.md). Menyelaraskan judul dan baris status dengan riwayat (judul sebelumnya masih 2.2 dan status K1 sampai K11) |
 | 2.3 | Aturan alokasi hijau diganti menjadi `proportionalToNeed` dengan pengali tunggal dan pembulatan largest remainder (6.3, K12). Aturan lama dipertahankan sebagai pembanding `A8`. Menambah `A8` dan `demand.allocationRule` di kontrak |
 | 2.2 | Nama project VROOO. Fase dan kelompok permintaan menjadi data di `Config` (`PR-22`). Keputusan K1 sampai K11 ditetapkan (bagian 12). Fairness memakai `R_max,i = κ · R_base,i` dengan sapuan `κ`. Baseline menjadi `B0a`, `B0b` (Webster), dan `B0c`. Menambah bagian 15 (metode Webster dan referensi). Kelas kendaraan disederhanakan menjadi 3 |
 | 2.1 | Kelas kendaraan menjadi bobot ekv pada semua input keputusan (`PR-21`), sesuai koreksi bahwa motor, mobil, bus, dan truk memengaruhi keputusan secara berbeda |
