@@ -10,7 +10,7 @@
 | [`contracts/`](contracts/README.md) | JSON Schema kontrak decision engine (`v1.0.0`), contoh, golden test vectors, dan skrip validasi |
 | [`engine/ts/`](engine/ts/README.md) | Decision engine referensi (TypeScript murni, tanpa dependensi runtime) |
 | [`simulator/`](simulator/README.md) | Simulator headless, emulator persepsi, baseline Webster, dan runner eksperimen |
-| [`web/`](web/README.md) | Visualisasi 2D perbandingan fixed-time vs adaptif pada lalu lintas identik |
+| [`web/`](web/README.md) | Visualisasi [2D](web/2d/README.md) dan [3D](web/3d/README.md): perbandingan fixed-time vs adaptif pada lalu lintas identik |
 | [`research/results/`](research/results/baseline-vs-adaptive.md) | Laporan dan data hasil eksperimen simulasi |
 
 ## Prasyarat
@@ -20,7 +20,7 @@
 
 ## Menjalankan secara lokal
 
-Install dependensi sekali di `engine/ts` (`typescript` dipakai bersama oleh `engine/ts`, `simulator`, dan `web`):
+Install dependensi sekali di `engine/ts` (`typescript` dipakai bersama oleh `engine/ts`, `simulator`, dan `web`). Tampilan 3D punya dependensi sendiri (Three.js dan Vite) di `web/3d`:
 
 ```bash
 cd engine/ts
@@ -45,7 +45,7 @@ python contracts/tools/check_examples.py
 python contracts/tools/validate_schema.py
 ```
 
-### Menjalankan eksperimen & tampilan 2D
+### Menjalankan eksperimen & tampilan
 
 ```bash
 # Eksperimen headless (hasil ditulis ke research/results/)
@@ -53,11 +53,16 @@ cd simulator
 npm run experiment
 
 # Tampilan simulasi 2D di http://127.0.0.1:5173/
-cd web
+cd web/2d
+npm start
+
+# Halaman depan di http://127.0.0.1:5174/, playground di /playground/, simulasi di /simulation/
+cd web/3d
+npm install
 npm start
 ```
 
 ## Status saat ini
 
-- **Sudah ada:** Kontrak v1.0.0 + golden vectors, engine referensi TypeScript v0.1.0, simulator headless, dan tampilan 2D perbandingan.
+- **Sudah ada:** Kontrak v1.0.0 + golden vectors, engine referensi TypeScript v0.1.0, simulator headless, tampilan perbandingan 2D dan 3D, serta halaman depan.
 - **Belum diimplementasikan:** Penyesuaian dinamis tengah siklus (`hybrid`) dan `gap-out`, dukungan multi-fase per kelompok, fase pedestrian, implementasi Rust, serta integrasi kamera/YOLO di lapangan.

@@ -1,8 +1,8 @@
 # @vrooo/simulator
 
-Simulator headless VROOO. Menjalankan engine ([`../engine/ts`](../engine/ts/README.md)) di dalam model lalu lintas dan membandingkannya dengan baseline fixed-time. Tidak ada tampilan: renderer 3D akan hidup di `web/` dan memakai simulation core yang sama.
+Simulator headless VROOO. Menjalankan engine ([`../engine/ts`](../engine/ts/README.md)) di dalam model lalu lintas dan membandingkannya dengan baseline fixed-time. Tidak ada tampilan di sini: renderer 2D dan 3D ada di [`../web`](../web/README.md) dan memakai simulation core yang sama.
 
-`src/live.ts` berisi `LiveSimulation`, simulasi yang dapat dilangkahkan sedikit demi sedikit. Runner headless (`runSimulation`) dan tampilan 2D di [`../web`](../web/README.md) memakai kelas yang sama. Hasil keduanya identik (diverifikasi pada 12 simulasi sebelum dan sesudah refactor, dan oleh tes).
+`src/live.ts` berisi `LiveSimulation`, simulasi yang dapat dilangkahkan sedikit demi sedikit. Runner headless (`runSimulation`) serta tampilan 2D dan 3D di [`../web`](../web/README.md) memakai kelas yang sama. Hasil keduanya identik (diverifikasi pada 12 simulasi sebelum dan sesudah refactor, dan oleh tes).
 
 ## Menjalankan
 

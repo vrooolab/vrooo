@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14202a">
+  <title>VROOO: playground</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body class="dark">
+  <header class="bar">
+    <h1><a href="../" aria-label="VROOO, ke halaman depan"><img src="/logo.png" alt="" width="92" height="25"></a></h1>
+    <nav aria-label="Playground">
+      <button type="button" id="greens-open" class="quiet">Atur lampu tetap</button>
+      <a href="../simulation/">Simulasi satu jam</a>
+    </nav>
+  </header>
+
+  <main id="stage" class="stage" data-view="both">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <section class="pane" aria-labelledby="name-0">
+      <div class="sign"><h2 id="name-0">Lampu tetap</h2><p class="spec" id="spec-0"></p><p class="stat" id="stat-0"></p></div>
+      <div class="plan" id="plan-0"></div>
+    </section>
+    <section class="pane" aria-labelledby="name-1">
+      <div class="sign"><h2 id="name-1">Lampu adaptif</h2><p class="spec">Engine VROOO</p><p class="stat" id="stat-1"></p></div>
+      <div class="plan" id="plan-1"></div>
+    </section>
+    <div class="look">
+      <div class="group" role="group" aria-label="Tampilan" id="views">
+        <button type="button" data-value="left">Kiri</button><button type="button" data-value="both" aria-pressed="true">Keduanya</button><button type="button" data-value="right">Kanan</button>
+      </div>
+      <label class="sr" for="camera">Sudut kamera</label>
+      <select id="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
+      <label class="sr" for="light">Waktu hari</label>
+      <select id="light"></select>
+    </div>
+    <p class="status" id="failed" hidden>Browser ini tidak bisa menampilkan 3D (WebGL 2). Tombol arah dan angka di bawah tetap berjalan.</p>
+    <p class="toast" id="toast" role="status" hidden></p>
+  </main>
+
+  <footer class="dock">
+    <p class="verdict" id="verdict"></p>
+    <div class="tools">
+      <div class="tool">
+        <span id="kind-label">Kendaraan</span>
+        <div class="group" role="group" aria-labelledby="kind-label" id="kind">
+          <button type="button" data-value="car" aria-pressed="true"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 12V9.2c0-1 .7-1.7 1.6-1.9l3.2-.6L10.6 3c.4-.4.9-.6 1.5-.6h6.3c.6 0 1.1.2 1.5.7L23 6.7l3.6.7c.9.2 1.4.9 1.4 1.8V12z"/><circle cx="8" cy="12" r="2.6"/><circle cx="22" cy="12" r="2.6"/></svg>Mobil</button>
+          <button type="button" data-value="motorcycle"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M8 11 11 6.4h7.4L16.8 3H20l3.6 8.2h-1.9L19.6 8 16 11.6z"/><circle cx="8" cy="11.8" r="2.8"/><circle cx="22.4" cy="11.8" r="2.8"/></svg>Motor</button>
+          <button type="button" data-value="heavy"><svg viewBox="0 0 30 16" aria-hidden="true"><path d="M1 2h18v10H1zM20 5h4.6L28 8.4V12h-8z"/><circle cx="6" cy="12.4" r="2.4"/><circle cx="23.4" cy="12.4" r="2.4"/></svg>Truk atau bus</button>
+          <button type="button" data-value="mix">Campuran</button>
+        </div>
+      </div>
+      <div class="tool">
+        <span id="count-label">Sekali klik</span>
+        <div class="group" role="group" aria-labelledby="count-label" id="count">
+          <button type="button" data-value="1" aria-pressed="true">1</button><button type="button" data-value="5">5</button><button type="button" data-value="10">10</button>
+        </div>
+      </div>
+      <div class="tool">
+        <span id="arms-label">Masukkan dari</span>
+        <div class="arms" role="group" aria-labelledby="arms-label" id="arms"></div>
+      </div>
+      <div class="tool run">
+        <label for="flow">Arus otomatis</label>
+        <select id="flow"><option value="0">Mati</option><option value="0.35">Sepi</option><option value="0.7">Ramai</option><option value="1.05">Padat</option></select>
+      </div>
+      <div class="tool">
+        <label for="speed">Kecepatan</label>
+        <select id="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option></select>
+      </div>
+      <div class="tool end"><button type="button" id="clear">Kosongkan</button><button type="button" id="play" class="play">Jeda</button></div>
+    </div>
+  </footer>
+
+  <dialog id="greens" aria-labelledby="greens-title">
+    <h2 id="greens-title">Atur lampu tetap</h2>
+    <p>Detik hijau tiap arah. Panjang siklus lampu adaptif selalu sama dengan lampu tetap, jadi yang diadu hanya cara membagi hijaunya.</p>
+    <form id="greens-form">
+      <div id="greens-rows"></div>
+      <p class="cycle-length" id="greens-cycle"></p>
+      <div class="actions"><button type="submit" class="play">Terapkan dan mulai dari kosong</button><button type="button" id="greens-close">Batal</button></div>
+    </form>
+    <h2>Yang disederhanakan</h2>
+    <p>Tiap arah punya satu lajur dan giliran hijaunya sendiri. Kendaraan yang berbelok hanya soal tampilan, waktunya dihitung sama dengan yang lurus. Bobot kendaraan dan jarak waktu lepasnya adalah asumsi, jadi ini bukan bukti kinerja di jalan.</p>
+  </dialog>
+  <script type="module" src="/src/playground/main.ts"></script>
+</body>
+</html>

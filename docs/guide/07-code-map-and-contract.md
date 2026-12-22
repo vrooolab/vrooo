@@ -11,7 +11,7 @@ contracts  ◀──  engine/ts  ◀──  simulator  ◀──  web
 
 - `engine/ts` hanya bergantung pada kontrak (tipenya ditulis tangan mengikuti skema).
 - `simulator` mengimpor engine lewat jalur relatif (`../../engine/ts/src/index.ts`).
-- `web` mengimpor simulator, dan dikompilasi ke `web/dist/` (hasil build, tidak diedit tangan).
+- `web/2d` dan `web/3d` masing-masing mengimpor simulator, dan dikompilasi ke `dist/` di foldernya (hasil build, tidak diedit tangan).
 - Arahnya satu: **engine tidak pernah bergantung pada simulator atau tampilan**.
 
 ## 7.2 Engine (`engine/ts/src`)
@@ -71,14 +71,18 @@ generateVehicles(seed) ─▶ GroupSim (model antrean)
                      jendela layanan ──▶ GroupSim
 ```
 
-## 7.4 Tampilan (`web/src`)
+## 7.4 Tampilan (`web/2d` dan `web/3d`)
+
+Tampilan 2D (`web/2d/src`):
 
 | Berkas | Isi |
 |---|---|
-| [`main.ts`](../../web/src/main.ts) | Kontrol, loop animasi, panel metrik, batang rencana, kalimat perbandingan |
-| [`render.ts`](../../web/src/render.ts) | Menggambar persimpangan, kendaraan, lampu, label |
-| [`chart.ts`](../../web/src/chart.ts) | Grafik garis |
-| [`serve.mjs`](../../web/serve.mjs) | Server statis tanpa dependensi (127.0.0.1) |
+| [`main.ts`](../../web/2d/src/main.ts) | Kontrol, loop animasi, panel metrik, batang rencana, kalimat perbandingan |
+| [`render.ts`](../../web/2d/src/render.ts) | Menggambar persimpangan, kendaraan, lampu, label |
+| [`chart.ts`](../../web/2d/src/chart.ts) | Grafik garis |
+| [`serve.mjs`](../../web/2d/serve.mjs) | Server statis tanpa dependensi (127.0.0.1) |
+
+Tampilan 3D (`web/3d/src`) merekam satu jam simulasi di Web Worker, lalu memutarnya ulang. Halaman playground menjalankannya langsung dan menerima kendaraan dari pengunjung. Peta berkasnya ada di [`web/3d/README.md`](../../web/3d/README.md#berkas).
 
 Tampilan tidak menghitung apa pun yang memengaruhi lalu lintas. Ia membaca `LiveSimulation` dan menggambar.
 

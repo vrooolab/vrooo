@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14202a">
+  <title>VROOO 3D: dua lampu, lalu lintas yang sama</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body class="dark">
+  <header class="bar">
+    <h1><a href="../" aria-label="VROOO, ke halaman depan"><img src="/logo.png" alt="" width="92" height="25"></a></h1>
+    <button id="settings-toggle" class="quiet" type="button" aria-expanded="false" aria-controls="settings">Atur</button>
+    <form id="settings" class="settings" aria-label="Pengaturan simulasi">
+      <label>Skenario <select id="scenario"></select></label>
+      <label>Kiri <select id="spec-0"></select></label>
+      <label>Kanan <select id="spec-1"></select></label>
+      <label>Kamera sensor
+        <select id="perception"><option value="perfect">Sempurna</option><option value="noisy">Berderau</option></select>
+      </label>
+      <label>Seed <input id="seed" type="number" min="1" max="9999" value="1" inputmode="numeric"></label>
+    </form>
+    <button id="about-open" class="quiet" type="button">Rincian dan batas model</button>
+  </header>
+
+  <main id="stage" class="stage" data-view="both" aria-busy="true">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <section class="pane" aria-labelledby="name-0">
+      <div class="sign"><h2 id="name-0"></h2><p class="spec" id="spec-name-0"></p><p class="stat" id="stat-0"></p></div>
+      <div class="plan" id="plan-0"></div>
+    </section>
+    <section class="pane" aria-labelledby="name-1">
+      <div class="sign"><h2 id="name-1"></h2><p class="spec" id="spec-name-1"></p><p class="stat" id="stat-1"></p></div>
+      <div class="plan" id="plan-1"></div>
+    </section>
+
+    <div class="look">
+      <div class="group" role="group" aria-label="Tampilan" id="views">
+        <button type="button" data-value="left">Kiri</button><button type="button" data-value="both" aria-pressed="true">Keduanya</button><button type="button" data-value="right">Kanan</button>
+      </div>
+      <label class="sr" for="camera">Sudut kamera</label>
+      <select id="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
+      <label class="sr" for="light">Waktu hari</label>
+      <select id="light"></select>
+    </div>
+
+    <aside class="ticket" id="ticket" aria-live="polite" hidden>
+      <h3 id="ticket-name"></h3>
+      <p><span class="key key-0" id="ticket-0"></span></p>
+      <p><span class="key key-1" id="ticket-1"></span></p>
+      <div><button type="button" id="follow" aria-pressed="false">Ikuti</button><button type="button" id="unselect">Tutup</button></div>
+    </aside>
+    <p class="status" id="status" role="status">Menghitung lalu lintas satu jam.</p>
+  </main>
+
+  <footer class="dock">
+    <div class="dock-top">
+      <p class="verdict" id="verdict"></p>
+      <button type="button" class="quiet" id="random-vehicle">Pilih satu kendaraan</button>
+      <div class="group" role="group" aria-label="Isi grafik" id="metric">
+        <button type="button" data-value="queue" aria-pressed="true">Antrean</button><button type="button" data-value="wait">Waktu tunggu</button>
+      </div>
+      <p class="legend"><span class="key key-0" id="legend-0"></span><span class="key key-1" id="legend-1"></span></p>
+    </div>
+    <div class="player">
+      <button type="button" id="play" class="play">Putar</button>
+      <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Waktu simulasi" aria-valuemin="0" aria-valuemax="3600" aria-valuenow="0">
+        <canvas></canvas><div class="tip" hidden></div>
+      </div>
+      <div class="pace">
+        <output id="clock">00:00</output>
+        <label class="sr" for="speed">Kecepatan</label>
+        <select id="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option><option value="16">16x</option><option value="32">32x</option></select>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="about" aria-labelledby="about-title">
+    <form method="dialog"><button class="quiet">Tutup</button></form>
+    <h2 id="about-title">Rincian pada menit <span id="about-time"></span></h2>
+    <div class="scroll"><table id="table"></table></div>
+    <h2>Cara membaca</h2>
+    <p>Kedua simpang menerima kendaraan yang persis sama, pada detik yang sama. Yang berbeda hanya lampunya. Klik satu kendaraan untuk melihat nasibnya di kedua sisi.</p>
+    <p>Pita di bawah tiap simpang adalah pembagian hijau dalam satu siklus. Angka tambah atau kurang adalah selisihnya terhadap rencana Webster.</p>
+    <p>Papan hitung mundur menampilkan dua strip kalau giliran berikutnya belum diputuskan. Rencana adaptif baru ditetapkan di awal tiap siklus.</p>
+    <h2>Batas model</h2>
+    <p>Ini simulasi, bukan pengukuran di jalan. Tiap arah punya satu lajur, semua kendaraan lurus, dan tidak ada pejalan kaki. Bobot kendaraan, jarak waktu lepas, dan skenarionya adalah asumsi yang belum dikalibrasi.</p>
+    <p>Simulator hanya menentukan kapan kendaraan tiba dan lepas. Gerak di antaranya disusun untuk tampilan. Antrean yang melewati ujung jalan tidak digambar, tetapi tetap dihitung.</p>
+    <p>Satu seed adalah satu percobaan acak. Untuk menilai kinerja, baca hasil 10 seed di <code>research/results</code>.</p>
+  </dialog>
+  <script type="module" src="/src/simulation/main.ts"></script>
+</body>
+</html>

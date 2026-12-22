@@ -67,7 +67,7 @@ Anggaran hijau satu siklus adalah `120 − 4×(3+2) = 100 s`. Menambah hijau sat
 
 - **Engine independen.** Satu implementasi yang sama dipakai di simulator, tampilan web, dan nanti di perangkat. Tidak ada versi kedua yang bisa menyimpang.
 - **Simulator headless** menggantikan kamera dan lampu fisik dengan model lalu lintas. Karena tanpa tampilan, ia bisa menjalankan ratusan simulasi untuk eksperimen.
-- **Tampilan 2D** memakai kelas yang sama (`LiveSimulation`) dan hanya menggambar. Yang terlihat di layar adalah engine dan simulator yang sama dengan eksperimen.
+- **Tampilan 2D dan 3D** memakai kelas yang sama (`LiveSimulation`) dan hanya menggambar. Yang terlihat di layar adalah engine dan simulator yang sama dengan eksperimen.
 - **Kontrak data berversi** (JSON Schema) mendefinisikan pesan antar komponen, sehingga engine dapat ditulis ulang di bahasa lain (rencana: Rust) dan tetap diuji dengan golden vectors yang sama.
 
 ## 1.6 Peta repositori
@@ -78,7 +78,7 @@ Anggaran hijau satu siklus adalah `120 − 4×(3+2) = 100 s`. Menambah hijau sat
 | [`contracts/`](../../contracts/README.md) | Skema JSON, contoh, golden test vectors, validator Python |
 | [`engine/ts/`](../../engine/ts/README.md) | Decision engine (TypeScript) dan tesnya |
 | [`simulator/`](../../simulator/README.md) | Model lalu lintas, emulator persepsi, baseline, runner eksperimen |
-| [`web/`](../../web/README.md) | Tampilan 2D |
+| [`web/`](../../web/README.md) | Tampilan [2D](../../web/2d/README.md) dan [3D](../../web/3d/README.md) |
 | [`research/results/`](../../research/results/baseline-vs-adaptive.md) | Laporan dan data eksperimen |
 
 Folder yang direncanakan tetapi belum ada: `perception/` (kamera dan YOLO), `controller/` dan `hardware/` (perangkat lapangan).
@@ -89,10 +89,10 @@ Folder yang direncanakan tetapi belum ada: `perception/` (kamera dan YOLO), `con
 - Kontrak data 1.0.0 dengan golden vectors.
 - Engine 0.1.0: perencanaan di awal siklus, alokasi `proportionalToNeed`, batas keadilan, mode kepadatan, deteksi data buruk dan fallback.
 - Simulator headless, enam skenario, baseline Webster dan sama rata, ablation A1 sampai A8, runner eksperimen.
-- Tampilan 2D dua persimpangan berdampingan.
+- Tampilan 2D dan 3D dua persimpangan berdampingan.
 - Hasil eksperimen pertama (10 seed).
 
-**Belum ada:** koreksi hijau di tengah fase (hybrid) dan gap-out, persimpangan multi-lajur, fase pedestrian, belok, rantai kamera nyata, controller dan perangkat keras, tampilan 3D. Rinciannya di [08](08-limitations-and-open-questions.md).
+**Belum ada:** koreksi hijau di tengah fase (hybrid) dan gap-out, persimpangan multi-lajur, fase pedestrian, belok, rantai kamera nyata, controller dan perangkat keras. Rinciannya di [08](08-limitations-and-open-questions.md).
 
 ## 1.8 Asumsi utama yang perlu diingat
 

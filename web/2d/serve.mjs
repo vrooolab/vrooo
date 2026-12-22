@@ -1,4 +1,4 @@
-// Server statis kecil tanpa dependensi untuk pengembangan. Hanya melayani folder web/ di 127.0.0.1.
+// Server statis kecil tanpa dependensi untuk pengembangan. Hanya melayani folder web/2d/ di 127.0.0.1.
 // Pemakaian: node serve.mjs   (port dari env PORT, bawaan 5173)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -37,5 +37,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, "127.0.0.1", () => {
-  console.log(`VROOO web: http://127.0.0.1:${port}/`);
+  console.log(`VROOO web 2D: http://127.0.0.1:${port}/`);
 });

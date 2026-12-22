@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14202a">
+  <meta name="description" content="VROOO membagi ulang waktu hijau lampu lalu lintas di awal tiap siklus, mengikuti antrean di tiap arah. Masukkan kendaraannya sendiri di playground.">
+  <title>VROOO: lampu lalu lintas yang mengikuti antrean</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body>
+  <a class="skip" href="#how-it-works">Langsung ke isi</a>
+
+  <div class="dark">
+  <header class="top wrap">
+    <img src="/logo.png" alt="VROOO" width="100" height="26">
+    <nav aria-label="Navigasi utama">
+      <a href="#how-it-works">Cara kerja</a>
+      <a href="#results">Hasil</a>
+      <a href="#status">Status proyek</a>
+    </nav>
+    <a class="button quiet" href="playground/">Buka playground</a>
+  </header>
+
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <div class="hero-stage" id="hero-stage" aria-hidden="true"><canvas id="hero-scene"></canvas><div class="hero-pane" id="hero-pane"></div></div>
+    <div class="hero-text wrap">
+      <h1 id="hero-title">Lampu hijau untuk yang sedang menunggu</h1>
+      <p>VROOO membagi ulang waktu hijau di awal tiap siklus, mengikuti antrean di tiap arah. Masukkan kendaraannya sendiri, lalu bandingkan dengan lampu biasa.</p>
+      <div class="go"><a class="button sun" href="playground/">Buka playground</a><a class="button quiet" href="simulation/">Simulasi satu jam</a></div>
+    </div>
+    <div class="wrap">
+      <div class="cycle" id="hero-cycle">
+        <p><b>Siklus yang sedang berjalan</b> <span>Detik hijau tiap arah, dan selisihnya dari lampu tetap</span></p>
+        <div class="plan" id="hero-plan"></div>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <main>
+    <section class="section dark" id="how-it-works" aria-labelledby="demo-title"><div class="wrap">
+      <div class="intro">
+        <h2 id="demo-title">Panjang siklusnya tetap, pembagiannya yang berubah</h2>
+        <p>Lampu biasa memberi tiap arah jatah yang sama terus, walaupun jalannya kosong. Geser antreannya dan lihat jatah itu berpindah. Yang menghitung di sini adalah engine VROOO yang sebenarnya.</p>
+      </div>
+
+      <div class="panel">
+        <div class="presets" id="demo-presets" role="group" aria-label="Contoh antrean">
+          <button type="button" data-preset="north">Utara menumpuk</button>
+          <button type="button" data-preset="west">Barat menumpuk</button>
+          <button type="button" data-preset="usual">Seperti biasa</button>
+          <button type="button" data-preset="full">Semua penuh</button>
+        </div>
+        <table class="demo">
+          <thead>
+            <tr>
+              <th scope="col" class="corner">Mobil yang antre</th>
+              <th scope="col"><span class="lamp">Lampu tetap</span><span class="total"><b id="demo-total-fixed"></b> mobil tertinggal</span><div class="plan" id="demo-fixed"></div></th>
+              <th scope="col"><span class="lamp">Lampu adaptif</span><span class="total"><b id="demo-total-adaptive"></b> mobil tertinggal</span><div class="plan" id="demo-adaptive"></div></th>
+            </tr>
+          </thead>
+          <tbody id="demo-rows"></tbody>
+        </table>
+        <p class="legend"><span class="go">Lolos dalam satu siklus</span><span class="wait">Tertinggal, menunggu siklus berikutnya</span></p>
+      </div>
+      <p class="note"><span id="demo-note" aria-live="polite"></span> Contoh ini hanya satu siklus, tanpa kendaraan yang baru datang. <a href="#results">Hasil satu jam penuh</a> tidak selalu sebagus ini.</p>
+    </div></section>
+
+    <section class="section wrap" aria-labelledby="steps-title">
+      <h2 id="steps-title">Dari antrean sampai lampu menyala</h2>
+      <ol class="steps">
+        <li>
+          <canvas id="shot-count" width="800" height="600" role="img" aria-label="Jalan dari atas, kendaraan antre di lengan selatan"></canvas>
+          <h3>Hitung</h3>
+          <p>Kamera menghitung kendaraan yang menunggu dan yang baru datang di tiap arah. Bagian ini belum dibangun. Di simulasi, perannya diisi emulator yang bisa dibuat salah hitung.</p>
+        </li>
+        <li>
+          <canvas id="shot-share" width="800" height="600" role="img" aria-label="Persimpangan, satu arah sedang hijau"></canvas>
+          <h3>Bagi</h3>
+          <p>Di awal siklus, engine menaksir berapa detik hijau yang dibutuhkan tiap arah. Waktu yang ada dibagi menurut kebutuhan itu, dan tiap arah tetap dapat jatah minimum.</p>
+        </li>
+        <li>
+          <canvas id="shot-check" width="800" height="600" role="img" aria-label="Lampu lalu lintas dan papan hitung mundur dari dekat"></canvas>
+          <h3>Periksa</h3>
+          <p>Lampu kuning dan jeda merah untuk semua arah tidak pernah dipotong. Rencana yang melanggar batas ditolak, dan lampu kembali ke jadwal tetapnya.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section wrap results" id="results" aria-labelledby="results-title">
+      <div class="intro">
+        <h2 id="results-title">Paling membantu saat arus berubah, dan tidak selalu menang</h2>
+        <p>Perubahan rata-rata waktu tunggu lampu adaptif terhadap lampu tetap yang sudah disetel dengan metode Webster. Kendaraannya persis sama untuk keduanya.</p>
+      </div>
+      <table>
+        <thead class="sr"><tr><th scope="col">Keadaan jalan</th><th scope="col">Perubahan waktu tunggu</th><th scope="col">Hasil</th></tr></thead>
+        <tbody id="result-rows"></tbody>
+      </table>
+      <div class="reading">
+        <p>Di keenam keadaan itu, beda waktu tunggu antara arah yang paling beruntung dan yang paling sial selalu mengecil. Pada arus stabil, misalnya, dari 45 menjadi 14 detik.</p>
+        <p>Tiap angka adalah rata-rata dari 10 percobaan simulasi, masing-masing satu jam. Ini belum bukti kinerja di jalan sungguhan: tiap arah hanya punya satu lajur, semua kendaraan lurus, dan hitungan kendaraannya dianggap sempurna.</p>
+      </div>
+    </section>
+
+    <section class="section wrap state" id="status" aria-labelledby="state-title">
+      <h2 id="state-title">Sejauh mana proyek ini</h2>
+      <div><h3>Sudah berjalan</h3><ul><li>Engine yang membagi waktu hijau</li><li>Simulator dengan enam keadaan jalan</li><li>Perbandingan dengan lampu tetap dalam 2D dan 3D</li></ul></div>
+      <div><h3>Belum ada</h3><ul><li>Kamera dan penghitung kendaraan</li><li>Perangkat di persimpangan sungguhan</li><li>Belokan, pejalan kaki, dan jalan berlajur banyak</li></ul></div>
+    </section>
+  </main>
+
+  <footer class="end dark">
+    <canvas id="shot-evening" width="1600" height="720" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <p>Bikin satu arah macet, lalu lihat lampu mana yang lebih cepat mengurainya</p>
+      <a class="button sun" href="playground/">Buka playground</a>
+      <img src="/logo.png" alt="VROOO" width="92" height="25">
+    </div>
+  </footer>
+  <script type="module" src="/src/landing/main.ts"></script>
+</body>
+</html>

@@ -15,12 +15,12 @@ Bagian ini jujur tentang apa yang **belum** ada, apa yang bisa membuat hasil men
 | **Persepsi nyata** (kamera, YOLO, tracker) | Belum ada | Simulator hanya meniru keluarannya |
 | **Controller dan perangkat keras** | Belum ada | Prototipe Controller + Safety hanya di simulator |
 | **Komunikasi antar-persimpangan, daya surya** | Belum ada | |
-| **Tampilan 3D, situs publik** | Belum ada | Tampilan 2D sudah ada |
+| **Situs publik** | Belum ada | Halaman depan serta tampilan 2D dan 3D sudah ada, baru dijalankan lokal |
 | **Implementasi engine kedua (Rust)** | Belum dimulai | Golden vectors dan tes sifat sudah siap sebagai ukuran kesesuaian |
 
 ## 8.2 Batas model simulator
 
-1. **Model antrean titik dengan headway**, bukan car-following. Kendaraan tidak punya posisi fisik di dalam model, dan antrean tidak punya panjang fisik. Tampilan 2D menggambar posisi dari waktu.
+1. **Model antrean titik dengan headway**, bukan car-following. Kendaraan tidak punya posisi fisik di dalam model, dan antrean tidak punya panjang fisik. Tampilan 2D dan 3D menggambar posisi dari waktu.
 2. **Satu lajur ekuivalen per arah**, semua kendaraan lurus, tanpa pejalan kaki, tanpa gangguan seperti kendaraan mogok atau kecelakaan.
 3. **Perilaku motor** (menyelip, berkelompok di depan antrean) tidak dimodelkan. Yang ada hanya headway pelepasannya.
 4. **Parameter asumsi.** Headway, bobot kelas, start-up lost time, perpanjangan hijau, dan skenario arus belum dikalibrasi ke lokasi nyata.
@@ -68,7 +68,7 @@ Urutan di bawah mengikuti ketergantungan, bukan jadwal:
 4. **Persepsi offline** pada video lapangan: ukur kesalahan hitung antrean dan kelas, kalibrasi `h` dan `w_c`, dan jadikan data sebagai masukan simulator.
 5. **Controller dan Safety** pada perangkat nyata (mikrokontroler terpisah sebagai pengawas), lampu LED di maket, uji injeksi kegagalan.
 6. **Migrasi engine ke Rust** dengan golden vectors yang sama.
-7. **Tampilan 3D dan situs publik** untuk edukasi, dengan label bahwa itu simulasi.
+7. **Situs publik** untuk edukasi, dengan label bahwa itu simulasi.
 
 ## 8.7 Bacaan lanjut
 

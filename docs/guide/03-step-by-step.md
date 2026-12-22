@@ -215,7 +215,7 @@ cd simulator && node scripts/run-experiment.ts --seeds=10
 ```
 
 ```bash
-cd web && npm start
+cd web/2d && npm start
 ```
 
-Perintah terakhir membangun lalu melayani tampilan 2D di `http://127.0.0.1:5173/`. Untuk membaca layarnya, lanjut ke [05](05-reading-the-2d-simulator.md).
+Perintah terakhir membangun lalu melayani tampilan 2D di `http://127.0.0.1:5173/`. Untuk membaca layarnya, lanjut ke [05](05-reading-the-2d-simulator.md). Versi 3D-nya ada di [`web/3d`](../../web/3d/README.md).

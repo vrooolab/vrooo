@@ -6,7 +6,7 @@ Rujukan baris memakai format GitHub (`#L47`) dan mengacu pada kode per commit pa
 
 ## 9.1 Dari pilihan sampai simulasi
 
-Tampilan 2D dan runner eksperimen memakai jalur yang sama. Di tampilan, semuanya disusun oleh `makeSide` di [`web/src/main.ts`](../../web/src/main.ts#L115):
+Tampilan 2D dan runner eksperimen memakai jalur yang sama. Di tampilan, semuanya disusun oleh `makeSide` di [`web/2d/src/main.ts`](../../web/2d/src/main.ts#L115):
 
 ```ts
 const scenario = { ...SCENARIOS.find((s) => s.name === el.scenario.value)!, warmupMs: 0 };   // pilihan Skenario
@@ -137,7 +137,7 @@ Lalu untuk kebutuhan empat fase 33; 19,4; 7,8; 5,2 s dengan anggaran 100 s, A2 m
 // simulator/src/perception.ts, baris 22
 PERFECT_PERCEPTION = { missProb: 0, classConfusion: [], groupDropoutProb: 0, queueDetectAfterMs: 2000 }
 
-// web/src/main.ts, baris 18
+// web/2d/src/main.ts, baris 18
 NOISY = { ...PERFECT_PERCEPTION, missProb: 0.15,
           classConfusion: [{ from: "heavy", to: "car", prob: 0.3 }],
           groupDropoutProb: 0.02 }
@@ -191,7 +191,7 @@ Aliran terpisah per arah juga berarti mengubah laju satu arah tidak mengacak ula
 
 | Tempat | Kode |
 |---|---|
-| Tampilan 2D | Kotak Seed, `Number(el.seed.value) \|\| 1` ([`main.ts`, baris 122](../../web/src/main.ts#L122)) |
+| Tampilan 2D | Kotak Seed, `Number(el.seed.value) \|\| 1` ([`main.ts`, baris 122](../../web/2d/src/main.ts#L122)) |
 | Eksperimen | Seed 1 sampai N, `Array.from({ length: seedCount }, (_, i) => i + 1)` ([`run-experiment.ts`, baris 32](../../simulator/scripts/run-experiment.ts#L32)) |
 
 ### Yang tidak diubah seed

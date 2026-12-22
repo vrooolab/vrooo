@@ -1,11 +1,11 @@
-import type { Plan } from "../../engine/ts/src/index.ts";
-import { DEFAULT_SPECS, makeController } from "../../simulator/src/experiment.ts";
-import type { ControllerSpec } from "../../simulator/src/experiment.ts";
-import { LiveSimulation } from "../../simulator/src/live.ts";
-import { PERFECT_PERCEPTION } from "../../simulator/src/perception.ts";
-import type { PerceptionOptions } from "../../simulator/src/perception.ts";
-import { DEFAULT_TRAFFIC, SCENARIOS } from "../../simulator/src/scenarios.ts";
-import { buildSetup } from "../../simulator/src/setup.ts";
+import type { Plan } from "../../../engine/ts/src/index.ts";
+import { DEFAULT_SPECS, makeController } from "../../../simulator/src/experiment.ts";
+import type { ControllerSpec } from "../../../simulator/src/experiment.ts";
+import { LiveSimulation } from "../../../simulator/src/live.ts";
+import { PERFECT_PERCEPTION } from "../../../simulator/src/perception.ts";
+import type { PerceptionOptions } from "../../../simulator/src/perception.ts";
+import { DEFAULT_TRAFFIC, SCENARIOS } from "../../../simulator/src/scenarios.ts";
+import { buildSetup } from "../../../simulator/src/setup.ts";
 import { drawChart } from "./chart.ts";
 import { DARK, GROUP_COLOR, GROUP_LABEL, GROUP_NAME, LIGHT, drawScene } from "./render.ts";
 

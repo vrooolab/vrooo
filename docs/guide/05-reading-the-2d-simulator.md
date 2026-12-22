@@ -4,7 +4,7 @@ Tampilan 2D membandingkan dua persimpangan pada **lalu lintas yang sama persis**
 
 ## 5.1 Membuka dan menjalankan
 
-Dari folder `web/`:
+Dari folder `web/2d/`:
 
 ```bash
 npm start

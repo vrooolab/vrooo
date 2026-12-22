@@ -1,0 +1,101 @@
+# @vrooo/web-3d
+
+Halaman depan dan tampilan 3D VROOO, tiga halaman dalam satu proyek Vite:
+
+| Halaman | Alamat | Isi |
+|---|---|---|
+| Halaman depan | `/` | Kota dengan simulasi yang sedang berjalan, demo pembagian hijau, cara kerja, hasil riset, dan status proyek |
+| Playground | `/playground/` | Dua persimpangan yang berjalan langsung. Pengunjung memasukkan sendiri kendaraannya, dan **kendaraan yang sama** masuk ke lampu tetap dan lampu adaptif |
+| Simulasi | `/simulation/` | Satu kota, dua persimpangan berdampingan, **lalu lintas yang sama persis** |
+
+Di halaman simulasi, secara bawaan kiri memakai lampu fixed-time (Webster) dan kanan memakai engine adaptif.
+
+Seperti [tampilan 2D](../2d/README.md), semuanya memakai [`engine/ts`](../../engine/ts/README.md) dan [`simulator`](../../simulator/README.md) lewat `LiveSimulation`. Tidak ada logika lalu lintas atau lampu yang ditulis ulang di sini.
+
+## Menjalankan
+
+Butuh Node 24, dan `npm install` di `engine/ts` (TypeScript diambil dari sana) serta di folder ini (Three.js, Vite, dan font Plus Jakarta Sans).
+
+```bash
+cd web/3d
+npm install
+npm run dev      # pengembangan, http://127.0.0.1:5174/
+npm start        # typecheck, build ke dist/, lalu layani di port yang sama
+npm test
+```
+
+Isi `dist/` memakai path relatif, jadi dapat ditaruh di hosting statis mana pun.
+
+## Cara memakai playground
+
+- **Klik jalan** di gambar, atau tombol arah di bawah, untuk memasukkan kendaraan. Jenis dan jumlah per klik dipilih di bilah alat. Seret tetap memutar kamera.
+- Jalan yang antreannya sudah sampai ujung menolak kendaraan baru di kedua sisi, supaya lalu lintasnya tetap sama.
+- **Arus otomatis** menambah kendaraan acak yang sama rata di semua arah. Bawaannya mati.
+- **Atur lampu tetap** mengubah detik hijau tiap arah dan memulai dari jalan kosong. Panjang siklus lampu adaptif selalu mengikuti lampu tetap, jadi yang diadu hanya pembagian hijaunya.
+- Di siklus pertama kedua sisi sama, karena rencana adaptif baru ditetapkan di awal siklus berikutnya.
+- Angka tunggunya menghitung semua kendaraan yang sudah sampai di antrean, termasuk yang masih menunggu. Halaman simulasi hanya menghitung yang sudah lewat.
+
+## Cara memakai simulasi
+
+- **Linimasa** di bawah adalah grafik sekaligus penggeser waktu. Klik atau seret untuk melompat ke menit mana pun, atau pakai tombol panah (5 detik) dan Page Up/Down (1 menit). Spasi menjeda dan melanjutkan.
+- **Klik satu kendaraan** untuk melihat waktu tunggunya di kedua sisi. "Ikuti" membuat kamera tiap sisi mengikuti kendaraan yang sama.
+- Seret untuk memutar kamera, gulir untuk mendekat, klik kanan dan seret untuk menggeser. Kedua sisi selalu memakai sudut yang sama.
+- Mengganti lampu di satu sisi tidak mengubah menit yang sedang dilihat. Mengganti skenario atau seed memulai ulang di menit ke-4, saat jalan sudah terisi.
+- Papan hitung mundur menampilkan `--` bila giliran berikutnya belum diputuskan. Rencana adaptif baru ditetapkan di awal siklus, jadi lampu di jalan pun tidak akan tahu.
+
+## Cara kerja
+
+```
+worker (satu per sisi)                          halaman
+LiveSimulation, 1 jam penuh  ->  Recording  ->  replay.ts: keadaan pada waktu t
+buildPaths (trajectory.ts)                      scene/: gambar, timeline.ts: linimasa
+```
+
+Simulasi dijalankan sampai selesai lebih dulu (kurang dari satu detik per sisi di Node), lalu diputar ulang. Karena itu waktu bisa digeser maju dan mundur.
+
+### Gerak kendaraan
+
+Simulator hanya menetapkan kapan kendaraan tiba (`reachMs`) dan lepas (`departMs`), tanpa posisi. `trajectory.ts` menyusun gerak di antaranya dengan aturan pengikut Newell: tiap kendaraan meniru lintasan kendaraan di depannya, digeser waktu dan jarak. Geseran waktunya dipilih supaya bumper belakang melewati garis berhenti tepat pada `departMs`. Motor boleh berdampingan dua-dua di dalam lajur, urutannya tetap FIFO.
+
+Tes memeriksa keenam skenario: kendaraan tidak mundur, tidak bertumpuk, tidak masuk simpang saat merah, dan kurang dari 2 persen yang meleset lebih dari 4 m dari garis pada `departMs`.
+
+### Playground
+
+`live-world.ts` menjalankan dua `LiveSimulation` dengan skenario kosong, lalu menyalin tiap kendaraan baru ke keduanya dengan waktu datang dan headway yang sama. Gambarnya memakai adegan yang sama dengan halaman lain.
+
+Simulator berjalan 1,4 detik di depan gambar. Rencana hijau tetap sepanjang satu siklus dan antrean FIFO, jadi waktu lepas di siklus berjalan bisa dihitung pasti. Kendaraan yang belum kebagian giliran disusun ulang lintasannya di awal siklus berikutnya, dan perubahan itu selalu jatuh sesudah waktu yang tampil. `test/live-world.test.ts` memeriksanya dengan klik acak: tidak ada lompatan, tabrakan, atau yang menerobos merah, dan waktu lepasnya sama persis dengan simulator.
+
+Kendaraan di playground bisa berbelok (`scene/routes.ts`), tetapi itu hanya tampilan. Tiap arah punya fase sendiri, dan model antrean tidak membedakan tujuan.
+
+## Halaman depan
+
+- **Demo** memanggil `step()` dari engine untuk satu siklus dengan antrean yang diatur pengunjung (model `queueOnly`, tanpa kedatangan). Mobil yang tertinggal dihitung dari headway rata-rata simulator.
+- **Angka hasil** di `src/landing/results.ts` disalin dari [`research/results`](../../research/results/baseline-vs-adaptive.md). `test/landing.test.ts` gagal bila keduanya berbeda, jadi perbarui berkas itu setelah menjalankan ulang eksperimen.
+- Gambar di bagian langkah dan penutup diambil sekali dari kota yang sama (`Stage.snapshot`), bukan berkas gambar. Bila sistem meminta gerak dikurangi, kotanya diam.
+
+## Gaya
+
+Kota di sore hari: aspal gelap, gedung beton, pohon rindang, dan cahaya rendah yang hangat. Semua warna bangunan sengaja kusam supaya kendaraan dan lampu tetap paling menonjol. Antarmukanya memakai biru tua dari bayangan (kelas `.dark` di `ui/base.css`) dengan satu aksen kuning untuk tombol utama. Hijau dan merah selalu berarti sesuatu: jalan atau tertahan, membaik atau memburuk.
+
+## Berkas
+
+| Berkas | Isi |
+|---|---|
+| `index.html`, `src/landing/` | Halaman depan |
+| `simulation/index.html`, `src/simulation/main.ts` | Halaman simulasi: pengaturan, loop animasi, angka, kartu kendaraan |
+| `playground/index.html`, `src/playground/main.ts` | Halaman playground: bilah alat, klik jalan, durasi lampu tetap |
+| `src/simulation/timeline.ts` | Grafik dan penggeser waktu |
+| `src/sim/recording.ts`, `worker.ts`, `client.ts` | Merekam simulasi di Web Worker |
+| `src/sim/live-world.ts` | Dua simulasi langsung yang menerima kendaraan kapan saja |
+| `src/sim/trajectory.ts` | Lintasan kendaraan dari waktu tiba dan lepas |
+| `src/sim/replay.ts` | Lampu, hitung mundur, antrean, dan metrik pada waktu t |
+| `src/scene/stage.ts` | Renderer, kamera, dua panel dalam satu kanvas, pemilihan kendaraan |
+| `src/scene/city.ts`, `vehicles.ts`, `routes.ts`, `signals.ts` | Kota, kendaraan (instanced), jalur belok, dan lampu; semuanya prosedural tanpa berkas model |
+| `src/scene/builder.ts`, `layout.ts`, `themes.ts`, `textures.ts` | Alat bantu geometri, ukuran jalan, pencahayaan, dan tekstur |
+| `src/ui/` | Token warna, tombol, pita siklus, dan tata letak panggung yang dipakai bersama |
+
+## Batas
+
+- Batas model sama dengan 2D: satu lajur ekuivalen per arah, semua lurus, tanpa pejalan kaki, parameter belum dikalibrasi. Hasilnya bukan bukti kinerja di dunia nyata.
+- Jalan digambar sampai 140 m. Antrean yang lebih panjang tetap dihitung di label, tetapi tidak tampak.
+- Butuh WebGL 2. Tanpa itu, angka dan grafik tetap berjalan. Resolusi 3D turun otomatis pada perangkat yang lambat.

@@ -1,0 +1,93 @@
+/* Dipakai kedua halaman. Kota di sore hari: bayangan biru tua, cahaya kuning hangat. */
+:root {
+  --page: #e6e5de;
+  --panel: #f6f5f0;
+  --step: #d5d6cf;
+  --ink: #17211f;
+  --ink-2: #485552;
+  --ink-3: #55615e;
+  --line: rgb(23 33 31 / 0.12);
+  --go: #0b7a4c;
+  --wait: #c4472f;
+  --fixed: #8b9794;
+  --hover: #2c3936;
+  --sun: #f4cf77;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --page: #14202a;
+  --panel: #1d2b36;
+  --step: #2d3d49;
+  --ink: #f1f3ef;
+  --ink-2: #c0cacd;
+  --ink-3: #9aa8ad;
+  --line: rgb(241 243 239 / 0.13);
+  --go: #15804f;
+  --wait: #e8735a;
+  --fixed: #93a3a9;
+  --hover: #d9dfdc;
+  background: var(--page);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 24px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.16s var(--ease), transform 0.16s var(--ease);
+}
+.button:hover { background: var(--hover); }
+.button:active { transform: scale(0.98); }
+.button.quiet { height: 40px; padding: 0 16px; border-radius: 10px; font-size: 15px; color: var(--ink); background: rgb(20 32 42 / 0.72); }
+.button.quiet:hover { background: rgb(20 32 42 / 0.9); }
+.button.sun { background: var(--sun); color: #17211f; }
+.button.sun:hover { background: #fadd95; }
+
+/* Pita siklus: lebar tiap ruas sebanding dengan waktunya, garis tegak menandai saat ini. */
+.plan { position: relative; display: flex; gap: 3px; height: 40px; color: var(--ink); }
+.plan .seg {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--step);
+  border-radius: 6px;
+  transition: background-color 0.3s var(--ease);
+}
+.plan .seg span { font-weight: 500; }
+.plan .seg i { font-style: normal; font-weight: 400; color: var(--ink-3); }
+.plan .seg[data-light="green"] { background: var(--go); color: #fff; }
+.plan .seg[data-light="yellow"] { background: #f0c34a; color: #17211f; }
+.plan .seg[data-light="green"] i { color: #fff; }
+.plan .seg[data-light="yellow"] i { color: #17211f; }
+.plan .cursor { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); }
+
+/* Ruas yang sempit memakai singkatan arah, lalu melepas selisihnya. */
+.plan .seg { container-type: inline-size; }
+@container (max-width: 124px) {
+  .plan .seg span { font-size: 0; }
+  .plan .seg span::before { content: attr(data-short); font-size: 14px; }
+}
+@container (max-width: 64px) {
+  .plan .seg i { display: none; }
+}
