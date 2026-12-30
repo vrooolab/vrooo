@@ -69,6 +69,8 @@ Perangkat lengan (satu per lengan)          Perangkat keputusan
 
 ## 9. Menyiapkan perangkat (Raspberry Pi OS Lite, Debian 13)
 
+Langkah lengkap dari kartu SD kosong sampai siap ada di [`provisioning-pi.md`](provisioning-pi.md) (dengan skrip di [`../scripts/pi/`](../scripts/pi/)). Bagian ini hanya catatan ringkasnya.
+
 - Node.js 24 atau lebih baru tidak tersedia di `apt` Debian 13 (versi 20). Pasang tarball resmi `linux-arm64` dari nodejs.org, **verifikasi SHA256** terhadap `SHASUMS256.txt`, ekstrak ke direktori pengguna, lalu tambahkan ke `PATH`. Tidak perlu hak root.
 - Image Lite belum menyertakan `git`.
 - Image versi ini mengonfigurasi pengguna, SSH, dan nama host lewat **cloud-init**: berkas `user-data` dan `network-config` di partisi boot, bukan `userconf.txt`. Kunci `enable_ssh` dikenali oleh `cc_ssh`.
