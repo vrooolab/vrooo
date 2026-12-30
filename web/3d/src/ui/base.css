@@ -1,5 +1,5 @@
 /*
- * Token dasar dan komponen bersama (tombol, pita siklus, label arah 3D).
+ * Token dasar dan komponen bersama (tombol, slider, pita siklus, label arah 3D).
  * Kerangka utama memakai warna aspal gelap supaya kota 3D dan warna sinyal (merah/kuning/hijau)
  * menjadi pusat perhatian, serta logo putih VROOO terbaca tajam.
  */
@@ -33,6 +33,17 @@ body { background: var(--page); color: var(--ink); }
 h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Nol monospace di seluruh antarmuka: tetap Plus Jakarta Sans Variable. */
+code {
+  font-family: inherit;
+  font-size: 0.94em;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--well);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
 
 .button {
   display: inline-flex;
@@ -70,9 +81,202 @@ h1, h2, h3, p { margin: 0; }
 .button.sun { background: var(--sun); color: var(--on-light); }
 .button.sun:hover { background: var(--sun-hover); }
 
-/* Pita siklus: lebar tiap ruas sebanding dengan waktunya, garis tegak menandai saat ini. */
+/* Segmented control dengan pil aktif bergeser halus. */
+.segmented { position: relative; }
+.segmented .pill-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 9px;
+  background: var(--ink);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 0.24s var(--ease),
+    width 0.24s var(--ease),
+    height 0.24s var(--ease),
+    opacity 0.16s var(--ease);
+}
+.segmented button { position: relative; z-index: 1; }
+
+/* Range slider kustom seragam (gelap default, kertas terang dioverride lewat variabel). */
+input[type="range"] {
+  --slider-track-size: 5px;
+  --slider-thumb-size: 16px;
+  --slider-track: #646c78;
+  --slider-fill: var(--sun);
+  --slider-thumb-bg: var(--panel);
+  --slider-thumb-border: var(--sun);
+  --at: 0%;
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--slider-fill);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--slider-fill) var(--at), var(--slider-track) var(--at));
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border-radius: 50%;
+  background: var(--slider-thumb-bg);
+  border: 2.5px solid var(--slider-thumb-border);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+input[type="range"]::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: 999px;
+  background: var(--slider-track);
+}
+input[type="range"]::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--slider-fill);
+}
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border-radius: 50%;
+  background: var(--slider-thumb-bg);
+  border: 2.5px solid var(--slider-thumb-border);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}
+
+/* Select kustom lintas-browser (fallback chevron SVG + upgrade appearance: base-select). */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 30px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23c4cad2' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 10px;
+    background-image: none;
+  }
+  select selectedcontent {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  select::picker-icon {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: 2px;
+    margin-right: 2px;
+    border-right: 1.6px solid var(--ink-2);
+    border-bottom: 1.6px solid var(--ink-2);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.2s var(--ease);
+  }
+  select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+  select::picker(select) {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    padding: 5px;
+    margin-block: 6px;
+    min-width: anchor-size(width);
+    max-width: min(320px, calc(100vw - 24px));
+    box-shadow: 0 18px 44px rgb(0 0 0 / 0.45);
+    opacity: 0;
+    transform: translateY(-4px);
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.18s;
+    transition-timing-function: var(--ease);
+    transition-behavior: allow-discrete;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.38) transparent;
+  }
+  select:open::picker(select) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  @starting-style {
+    select:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--ink-2);
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.12s var(--ease), color 0.12s var(--ease);
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--well);
+    color: var(--ink);
+  }
+  select option:checked {
+    background: var(--well-hover);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--sun);
+    font-size: 13px;
+  }
+}
+
+/* Pita siklus: lebar tiap ruas sebanding dengan waktunya, notch atas/bawah menandai saat ini tanpa menutupi teks. */
 .plan { position: relative; display: flex; gap: 3px; height: 38px; color: var(--ink); }
 .plan .seg {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -100,13 +304,31 @@ h1, h2, h3, p { margin: 0; }
 .plan .seg[data-light="yellow"] { background: var(--sun); }
 .plan .cursor {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--ink);
-  box-shadow: 0 0 0 1px var(--page);
-  border-radius: 1px;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: rgb(244 245 247 / 0.24);
+  pointer-events: none;
+}
+.plan .cursor::before,
+.plan .cursor::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 5px;
+  margin-left: -4px;
+  background: var(--sun);
+}
+.plan .cursor::before {
+  top: -5px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.plan .cursor::after {
+  bottom: -5px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 /* Ruas yang sempit memakai singkatan arah, lalu melepas selisihnya. */
@@ -151,3 +373,15 @@ h1, h2, h3, p { margin: 0; }
 .arm-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e5483b; }
 .arm-label[data-light="green"]::before { background: #25c26e; }
 .arm-label[data-light="yellow"]::before { background: #f0c22e; }
+
+@media (max-width: 760px) {
+  input[type="range"] { block-size: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented .pill-indicator,
+  select::picker(select),
+  select::picker-icon {
+    transition: none !important;
+  }
+}

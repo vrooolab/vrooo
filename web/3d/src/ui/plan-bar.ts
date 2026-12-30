@@ -11,6 +11,7 @@ export class PlanBar {
   constructor(root: HTMLElement) {
     this.root = root;
     this.cursor.className = "cursor";
+    this.cursor.setAttribute("aria-hidden", "true");
     this.cursor.hidden = true;
   }
 

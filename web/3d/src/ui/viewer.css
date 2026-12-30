@@ -28,6 +28,8 @@ button {
   cursor: pointer;
 }
 button:hover { background: var(--hover); }
+button:disabled { opacity: 0.42; cursor: not-allowed; }
+button:disabled:hover { background: inherit; }
 button.quiet {
   font-weight: 500;
   color: var(--ink);
@@ -41,9 +43,9 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 8px 10px;
   min-height: 54px;
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--line);
   background: var(--page);
 }
@@ -53,14 +55,14 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 12px;
+  gap: 2px;
+  padding-left: 8px;
   border-left: 1px solid var(--line);
 }
 .pages a {
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 9px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   color: var(--ink-2);
@@ -68,21 +70,23 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
   transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
 }
 .pages a:hover { background: var(--well); color: var(--ink); }
+.pages a[aria-current="page"] { background: var(--well); color: var(--ink); font-weight: 600; }
 
 .settings {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 8px;
   flex: 1 1 auto;
   min-width: 0;
   margin: 0 0 0 auto;
   justify-content: flex-end;
 }
-.settings label {
+.settings label,
+.seed-field {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 0 1 auto;
   min-width: 0;
   white-space: nowrap;
@@ -92,13 +96,86 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
 .settings select {
   flex: 1 1 auto;
   min-width: 0;
-  max-width: 154px;
-  font-size: 13px;
+  max-width: 196px;
+  padding-left: 9px;
+  font-size: 12.5px;
   color: var(--ink);
-  text-overflow: ellipsis;
 }
-.settings #perception { max-width: 112px; }
-.settings input { flex: none; width: 62px; font-size: 13px; color: var(--ink); }
+.settings #scenario { max-width: 164px; }
+.settings #perception { max-width: 102px; }
+.seed-field { flex: none; }
+
+/* Kapsul stepper seed taktil tanpa spinner bawaan browser. */
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 34px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.15s var(--ease);
+}
+.stepper:hover { border-color: var(--line-strong); }
+.stepper:focus-within { border-color: var(--sun); }
+.stepper button {
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 8px;
+}
+.stepper .step-btn {
+  width: 26px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.stepper .step-rand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-left: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.stepper button:hover:not(:disabled) { background: var(--well-hover); color: var(--ink); }
+.stepper button:focus-visible { outline-offset: -2px; }
+.stepper input[type="number"] {
+  width: 40px;
+  height: 100%;
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.stepper input[type="number"]:hover { background: var(--well-hover); }
+.stepper input[type="number"]:focus-visible { outline-offset: -2px; }
+.stepper input[type="number"]::-webkit-inner-spin-button,
+.stepper input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+  margin: 0;
+}
+
 #settings-toggle { display: none; flex: none; }
 #about-open { flex: none; white-space: nowrap; font-size: 13px; }
 
@@ -143,20 +220,45 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
   border: 1px solid var(--line);
   border-radius: 16px 16px 0 0;
 }
-.sign > div { display: flex; align-items: center; gap: 2px 12px; min-height: 48px; padding: 4px 16px; }
+.sign > div { display: flex; align-items: center; gap: 2px 10px; min-height: 48px; padding: 4px 16px; }
 .sign h2 { font-size: 15px; font-weight: 600; white-space: nowrap; letter-spacing: -0.01em; }
 .sign .spec { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; color: var(--ink-3); }
 .sign .stat { margin-left: auto; white-space: nowrap; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sign .stat b { margin-right: 3px; font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--ink); }
-@container (max-width: 520px) {
+
+.delta-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.delta-badge[data-kind="better"] {
+  background: #173c28;
+  color: #5ee89c;
+  border: 1px solid rgb(37 194 110 / 0.4);
+}
+.delta-badge[data-kind="worse"] {
+  background: #3f1c1a;
+  color: #ffb4ab;
+  border: 1px solid rgb(229 72 59 / 0.4);
+}
+
+@container (max-width: 540px) {
   .sign .spec { display: none; }
 }
 @container (max-width: 400px) {
-  .sign > div { min-height: 36px; padding: 2px 12px; }
+  .sign > div { min-height: 36px; padding: 2px 12px; gap: 2px 8px; }
   .sign h2 { font-size: 14px; }
   .sign .stat { font-size: 12.5px; }
   .sign .stat b { font-size: 19px; }
   .sign .wide { display: none; }
+  .delta-badge { font-size: 11.5px; padding: 1px 6px; }
 }
 
 .plan {
@@ -166,20 +268,24 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
   bottom: 12px;
   height: 36px;
   padding: 3px;
-  background: rgb(18 21 24 / 0.82);
+  background: rgb(18 21 24 / 0.86);
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 12px;
 }
 .plan .seg { border: 0; border-radius: 8px; }
+.plan .cursor::before { top: -2px; }
+.plan .cursor::after { bottom: -2px; }
 
 .look { display: flex; gap: 8px; align-items: center; }
 .stage .look { position: absolute; top: 68px; right: 28px; z-index: 2; }
-.stage .look select { background: rgb(18 21 24 / 0.86); border-color: rgb(255 255 255 / 0.16); }
-.stage .look .group { background: rgb(18 21 24 / 0.86); border-color: rgb(255 255 255 / 0.16); }
+.stage .look select { background-color: rgb(18 21 24 / 0.88); border-color: rgb(255 255 255 / 0.16); }
+.stage .look .group { background: rgb(18 21 24 / 0.88); border-color: rgb(255 255 255 / 0.16); }
 .group { display: flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--well); border: 1px solid var(--line); }
 .group button { border-radius: 9px; background: none; border: 0; min-height: 28px; font-weight: 500; color: var(--ink-2); }
 .group button:hover { background: var(--well-hover); color: var(--ink); }
-.group button[aria-pressed="true"] { background: var(--ink); color: var(--on-light); font-weight: 600; }
+.group:not(.segmented) button[aria-pressed="true"] { background: var(--ink); color: var(--on-light); font-weight: 600; }
+.group.segmented button[aria-pressed="true"] { background: transparent; color: var(--on-light); font-weight: 600; }
+.group.segmented button[aria-pressed="true"]:hover { background: transparent; }
 .group button:focus-visible { outline-offset: -2px; }
 
 .ticket {
@@ -200,7 +306,7 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
 .ticket h3 { font-size: 15px; font-weight: 600; }
 .ticket p { margin-top: 3px; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .ticket div { display: flex; gap: 8px; margin-top: 10px; }
-.ticket button { min-height: 32px; }
+.ticket button { min-height: 34px; }
 .ticket #unselect { background: var(--well); color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
 .ticket #unselect:hover { background: var(--well-hover); }
 .ticket button[aria-pressed="true"] { background: var(--sun); color: var(--on-light); }
@@ -220,12 +326,25 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
 }
 
 .dock { padding: 10px 16px 12px; }
-.dock-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.verdict { flex: 1 1 360px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.verdict small { font-size: 13.5px; font-weight: 400; color: var(--ink-3); }
-.legend { display: flex; gap: 14px; font-size: 13px; color: var(--ink-3); }
+.dock-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.verdict { flex: 1 1 320px; font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; text-wrap: pretty; }
+.verdict small { font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.legend { display: flex; gap: 12px; font-size: 12.5px; color: var(--ink-3); }
+.dock-top .quiet { padding: 4px 10px; font-size: 13px; }
 .key::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 3px; background: var(--fixed); }
 .key-1::before { background: var(--adaptive); }
+.marker-chip {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sun);
+  background: #2b2514;
+  border: 1px solid rgb(240 194 46 / 0.42);
+  border-radius: 9px;
+  white-space: nowrap;
+}
+.marker-chip:hover { background: #383018; border-color: var(--sun); }
 
 .player { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
 .play { min-width: 82px; min-height: 42px; border-radius: 12px; background: var(--sun); color: var(--on-light); }
@@ -251,6 +370,7 @@ button.quiet:hover { background: var(--well-hover); border-color: var(--line-str
 .pace { display: grid; gap: 4px; justify-items: center; }
 .pace output { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
+/* Dialog modern top-layer dengan @starting-style + transition-behavior: allow-discrete terpisah. */
 dialog {
   max-width: 720px;
   width: calc(100% - 28px);
@@ -262,9 +382,57 @@ dialog {
   border: 1px solid var(--line-strong);
   border-radius: 20px;
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: var(--ease);
+  transition-behavior: allow-discrete;
 }
-dialog::backdrop { background: rgb(0 0 0 / 0.62); }
-dialog[open] { display: flex; flex-direction: column; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog { transform: translateY(8px); }
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+:is(dialog[open]):where(:not([data-closing])) {
+  opacity: 1;
+}
+@starting-style {
+  :is(dialog[open]):where(:not([data-closing])) {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(dialog[open]):where(:not([data-closing])) {
+    transform: translateY(0);
+  }
+  @starting-style {
+    :is(dialog[open]):where(:not([data-closing])) {
+      transform: translateY(8px);
+    }
+  }
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0);
+  transition-property: background-color, display, overlay;
+  transition-duration: 0.22s;
+  transition-timing-function: var(--ease);
+  transition-behavior: allow-discrete;
+}
+:is(dialog[open]):where(:not([data-closing]))::backdrop {
+  background: rgb(0 0 0 / 0.62);
+}
+@starting-style {
+  :is(dialog[open]):where(:not([data-closing]))::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
 dialog h2 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; letter-spacing: -0.01em; }
 dialog p { max-width: 68ch; margin-top: 8px; line-height: 1.55; color: var(--ink-2); }
 .dialog-head {
@@ -278,18 +446,29 @@ dialog p { max-width: 68ch; margin-top: 8px; line-height: 1.55; color: var(--ink
   border-bottom: 1px solid var(--line);
 }
 .dialog-head h2, .dialog-head form { margin: 0; }
-/* Yang bergulir hanya isinya, dan relnya berhenti sebelum sudut bawah, jadi sudut dialog tetap bulat. */
-.dialog-body { min-height: 0; padding: 8px 18px 28px 30px; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
-.dialog-body::-webkit-scrollbar { width: 12px; }
-.dialog-body::-webkit-scrollbar-track { margin-block: 6px 20px; }
-.dialog-body::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.28) content-box;
-  border: 3px solid transparent;
-  border-radius: 999px;
+/* Yang bergulir hanya isinya, dengan scrollbar gelap kontras tinggi agar sudut bawah dialog tetap rapi. */
+.dialog-body {
+  min-height: 0;
+  padding: 8px 18px 28px 30px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.38) transparent;
 }
-.dialog-body::-webkit-scrollbar-thumb:hover { background-color: rgb(255 255 255 / 0.45); }
-@supports not selector(::-webkit-scrollbar) {
-  .dialog-body { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.28) transparent; }
+.dialog-body:hover {
+  scrollbar-color: rgb(255 255 255 / 0.56) transparent;
+}
+@supports not (scrollbar-color: auto) {
+  .dialog-body::-webkit-scrollbar { width: 12px; }
+  .dialog-body::-webkit-scrollbar-track { margin-block: 6px 20px; }
+  .dialog-body::-webkit-scrollbar-thumb {
+    background-color: rgb(255 255 255 / 0.38);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+  .dialog-body::-webkit-scrollbar-thumb:hover { background-color: rgb(255 255 255 / 0.56); }
 }
 .scroll { overflow-x: auto; margin-top: 10px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
@@ -297,14 +476,11 @@ th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--li
 th:first-child { text-align: left; color: var(--ink-2); }
 thead th { color: var(--ink-3); font-size: 13px; font-weight: 500; }
 
-@media (max-width: 1460px) {
+@media (max-width: 1520px) {
   .bar .wide { display: none; }
 }
-@media (max-width: 1340px) {
-  .settings select { max-width: 140px; }
-}
-@media (max-width: 1080px) {
-  #settings-toggle { display: block; margin-left: auto; }
+@media (max-width: 1320px) {
+  #settings-toggle { display: inline-flex; align-items: center; margin-left: auto; }
   .settings {
     display: none;
     position: absolute;
@@ -312,41 +488,81 @@ thead th { color: var(--ink-3); font-size: 13px; font-weight: 500; }
     left: 12px;
     right: 12px;
     z-index: 20;
-    flex-wrap: wrap;
-    justify-content: flex-start;
     padding: 14px 16px;
     background: var(--panel);
     border: 1px solid var(--line-strong);
     border-radius: 16px;
     box-shadow: 0 18px 44px rgb(0 0 0 / 0.42);
   }
-  .settings.open { display: flex; }
-  .settings select { max-width: 210px; }
+  .settings.open {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px 16px;
+    justify-content: stretch;
+  }
+  .settings.open label,
+  .settings.open .seed-field {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .settings.open select,
+  .settings.open #scenario,
+  .settings.open #perception {
+    flex: 0 1 240px;
+    width: 100%;
+    max-width: 240px;
+  }
 }
 @media (max-width: 760px) {
-  .bar { min-height: 48px; padding: 6px 12px; gap: 6px; }
-  .bar h1 img { width: 80px; height: auto; }
-  .pages { padding-left: 8px; gap: 2px; }
-  .pages a { padding: 5px 8px; font-size: 12.5px; }
-  .bar button { padding: 4px 10px; font-size: 12.5px; min-height: 32px; }
+  .bar { min-height: 50px; padding: 6px 10px; gap: 5px; }
+  .bar h1 img { width: 68px; height: auto; }
+  .pages { padding-left: 6px; gap: 2px; }
+  .pages a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 7px; font-size: 12px; }
+  .bar button { padding: 4px 10px; font-size: 12.5px; min-height: 36px; }
+  .settings.open { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .settings.open select,
+  .settings.open #scenario,
+  .settings.open #perception { flex: 1 1 auto; max-width: 220px; min-height: 38px; }
+  .stepper { height: 38px; }
+  .stepper .step-btn { width: 34px; }
+  .stepper .step-rand { padding: 0 11px; }
+  .stepper input[type="number"] { width: 46px; }
   .stage { gap: 8px; padding: 8px 8px 0; }
   .stage[data-view="both"] { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
   .arm-label { padding: 3px 8px; font-size: 11.5px; }
   .plan { left: 8px; right: 8px; bottom: 8px; height: 28px; padding: 2px; border-radius: 10px; }
   .plan .seg { gap: 4px; font-size: 11.5px; border-radius: 7px; }
   .plan .seg i { display: none; }
-  .stage .look { top: 48px; left: 12px; right: 12px; gap: 4px; }
-  .look .group button { padding: 3px 6px; font-size: 12px; }
-  .look select { flex: 1 1 auto; min-width: 0; padding: 4px 4px 4px 7px; font-size: 12px; }
+  .stage .look { top: 46px; left: 10px; right: 10px; gap: 4px; }
+  .look .group button { min-height: 32px; padding: 3px 7px; font-size: 12px; }
+  .look select { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 4px 26px 4px 8px; font-size: 12px; }
+  @supports (appearance: base-select) {
+    .look select { padding-right: 8px; }
+  }
   .ticket { bottom: 44px; padding: 10px 12px; font-size: 13px; }
   .ticket h3 { font-size: 14px; }
   .ticket p { margin-top: 1px; }
-  .ticket div { margin-top: 6px; }
-  .ticket button { min-height: 28px; padding: 1px 10px; }
+  .ticket div { margin-top: 8px; }
+  .ticket button { min-height: 36px; padding: 2px 12px; }
   .dock { padding: 8px 12px 10px; }
   .verdict { font-size: 14px; flex-basis: 100%; }
   .legend { display: none; }
+  .marker-chip { min-height: 36px; }
+  #random-vehicle { min-height: 36px; }
   .player { gap: 10px; }
-  .play { min-width: 64px; }
+  .play { min-width: 64px; min-height: 40px; }
   .timeline { height: 70px; }
+  .dialog-head { padding: 12px 16px 12px 20px; }
+  .dialog-body { padding: 8px 14px 24px 20px; }
+}
+@media (max-width: 560px) {
+  .pages a[aria-current="page"] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition-duration: 0.08s;
+    transform: none !important;
+  }
 }
