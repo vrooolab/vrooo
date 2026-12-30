@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ARMS, LANE, ROAD_END, ROAD_HALF, armOf } from "../src/scene/layout.ts";
-import { Routes } from "../src/scene/routes.ts";
+import { Routes, turnOf } from "../src/scene/routes.ts";
 
 const routes = new Routes();
 
@@ -31,5 +31,25 @@ test("lurus sama dengan halaman simulasi, dan truk tidak belok kiri", () => {
   for (const along of [40, 5, -5, -40]) {
     const [a, b] = [routes.pose(n, armOf("S"), LANE, along, 4.4), routes.pose(n, null, LANE, along, 4.4)];
     assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 1e-6);
+  }
+});
+
+test("turnOf mengenali kiri (-1), lurus (0), dan kanan (1) pada semua lengan lalu lintas kiri", () => {
+  const expected: { [from: string]: { left: string; straight: string; right: string } } = {
+    N: { left: "E", straight: "S", right: "W" },
+    S: { left: "W", straight: "N", right: "E" },
+    E: { left: "S", straight: "W", right: "N" },
+    W: { left: "N", straight: "E", right: "S" },
+  };
+  for (const from of ARMS) {
+    const e = expected[from.id]!;
+    assert.equal(turnOf(from, null), 0, `${from.id} null`);
+    assert.equal(turnOf(from, armOf(e.left)), -1, `${from.id} -> ${e.left} kiri`);
+    assert.equal(turnOf(from, armOf(e.straight)), 0, `${from.id} -> ${e.straight} lurus`);
+    assert.equal(turnOf(from, armOf(e.right)), 1, `${from.id} -> ${e.right} kanan`);
+    // Konsisten dengan larangan truk belok kiri pada exitOf.
+    for (let id = 0; id < 200; id++) {
+      assert.notEqual(turnOf(from, routes.exitOf(from, id, true)), -1, `truk ${from.id}#${id} tidak belok kiri`);
+    }
   }
 });

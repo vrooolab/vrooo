@@ -13,6 +13,14 @@ const STEPS = 28;
 /** Lengkung dimulai dan berakhir pada jarak ini dari pusat. */
 const MOUTH = STOP - 4;
 
+/** Arah belok dari lengan masuk ke lengan keluar (lalu lintas kiri): -1 kiri, 0 lurus, 1 kanan. */
+export function turnOf(from: Arm, to: Arm | null): -1 | 0 | 1 {
+  if (to === null || (to.hx === -from.hx && to.hz === -from.hz)) return 0;
+  if (to.hx === -from.lx && to.hz === -from.lz) return -1;
+  if (to.hx === from.lx && to.hz === from.lz) return 1;
+  return 0;
+}
+
 interface Curve {
   points: Vec[];
   /** Panjang kumulatif tiap titik. */
