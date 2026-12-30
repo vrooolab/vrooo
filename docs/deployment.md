@@ -74,9 +74,22 @@ Langkah lengkap dari kartu SD kosong sampai siap ada di [`provisioning-pi.md`](p
 - Node.js 24 atau lebih baru tidak tersedia di `apt` Debian 13 (versi 20). Pasang tarball resmi `linux-arm64` dari nodejs.org, **verifikasi SHA256** terhadap `SHASUMS256.txt`, ekstrak ke direktori pengguna, lalu tambahkan ke `PATH`. Tidak perlu hak root.
 - Image Lite belum menyertakan `git`.
 - Image versi ini mengonfigurasi pengguna, SSH, dan nama host lewat **cloud-init**: berkas `user-data` dan `network-config` di partisi boot, bukan `userconf.txt`. Kunci `enable_ssh` dikenali oleh `cc_ssh`.
+- LED lampu per lengan: tiga LED di GPIO17/27/22 plus GND (pin fisik 11, 13, 15, 9), diuji dengan `scripts/pi/led-test.py`. Pengawatan dan perilakunya ada di [`provisioning-pi.md`](provisioning-pi.md) bagian 9.
 - Uji bahwa perangkat siap: `npm install` di `engine/ts`, lalu `typecheck`, `npm test` (engine dan simulator), dan `npm run experiment` di `simulator` (sekitar 3 menit di Raspberry Pi 4).
 
-## 10. Belum diputuskan
+## 10. Keputusan terbaru dan yang belum diputuskan
+
+Diputuskan (2026-12-31):
+
+- **Perangkat keputusan prototype = laptop** (tidak ada perangkat ke-5): engine semua lengan, DHCP, NTP, pengumpul data, SQLite, dashboard. Laptop tidak menjalankan YOLO.
+- **Lampu tetap dikendalikan Pi lengan lewat GPIO**, bukan mikrokontroler terpisah (ESP-12E dipertimbangkan lalu dibatalkan), karena fallback baseline harus lokal dan tidak boleh bergantung pada perangkat lain.
+- **Perangkat keputusan mengirim rencana siklus ke depan** (fase, durasi, `startOffsetMs`), bukan perintah nyala/mati seketika. Pi mengeksekusi berdasarkan jam NTP, memvalidasi rencananya sendiri (hijau minimum, kuning, all-red), dan pindah ke baseline lokal bila rencana habis.
+- **Dashboard analytics** masuk monorepo ini sebagai paket baru (mis. `host/`), bukan repo terpisah; cek dulu apakah `web/` yang ada bisa dipakai. Dashboard kamera tetap di repo `vrooo-cam-monitoring`.
+- Laporan Pi ke laptop memakai antrean lokal dan kirim ulang (*store-and-forward*) dengan ID laporan unik, supaya tidak ada lubang data saat laptop mati. Log status lampu **yang sebenarnya menyala** dicatat terpisah dari perintah.
+- Laptop sebagai titik gagal tunggal: matikan suspend saat prototype berjalan.
+- Pengujian tanpa maket ditunda sampai semua perangkat siap, lalu diuji bersama lampu.
+
+Belum diputuskan:
 
 - Kontrak pesan dan frekuensinya, serta bentuk penjangkar siklus berbasis jam bersama.
 - Format dan penyimpanan jadwal baseline lokal di tiap perangkat lengan.
