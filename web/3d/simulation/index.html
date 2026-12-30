@@ -80,17 +80,20 @@
   </footer>
 
   <dialog id="about" aria-labelledby="about-title">
-    <form method="dialog"><button class="quiet">Tutup</button></form>
-    <h2 id="about-title">Rincian pada menit <span id="about-time"></span></h2>
+    <div class="dialog-head">
+      <h2 id="about-title">Rincian pada menit <span id="about-time"></span></h2>
+      <form method="dialog"><button class="quiet">Tutup</button></form>
+    </div>
+    <div class="dialog-body" tabindex="0" autofocus>
     <div class="scroll"><table id="table"></table></div>
     <h2>Cara membaca</h2>
     <p>Kedua simpang menerima kendaraan yang persis sama, pada detik yang sama. Yang berbeda hanya lampunya. Klik satu kendaraan untuk melihat nasibnya di kedua sisi.</p>
-    <p>Pita di bawah tiap simpang adalah pembagian hijau dalam satu siklus. Angka tambah atau kurang adalah selisihnya terhadap rencana Webster.</p>
-    <p>Papan hitung mundur menampilkan dua strip kalau giliran berikutnya belum diputuskan. Rencana adaptif baru ditetapkan di awal tiap siklus.</p>
+    <p>Pita di bawah tiap simpang adalah pembagian hijau dalam satu siklus. Angka tambah atau kurang adalah selisihnya terhadap rencana Webster. Rencana adaptif baru ditetapkan di awal tiap siklus.</p>
     <h2>Batas model</h2>
     <p>Ini simulasi, bukan pengukuran di jalan. Tiap arah punya satu lajur, semua kendaraan lurus, dan tidak ada pejalan kaki. Bobot kendaraan, jarak waktu lepas, dan skenarionya adalah asumsi yang belum dikalibrasi.</p>
     <p>Simulator hanya menentukan kapan kendaraan tiba dan lepas. Gerak di antaranya disusun untuk tampilan. Antrean yang melewati ujung jalan tidak digambar, tetapi tetap dihitung.</p>
     <p>Satu seed adalah satu percobaan acak. Untuk menilai kinerja, baca hasil 10 seed di <code>research/results</code>.</p>
+    </div>
   </dialog>
   <script type="module" src="/src/simulation/main.ts"></script>
 </body>

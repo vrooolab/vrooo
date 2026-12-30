@@ -28,7 +28,16 @@
         <a class="top-link" href="simulation/">Simulasi 1 jam</a>
         <a class="button sun compact" href="playground/">Buka playground</a>
       </div>
+      <button class="menu-toggle" type="button" popovertarget="menu" aria-label="Menu"><i></i><i></i></button>
     </header>
+    <nav class="menu" id="menu" popover aria-label="Menu">
+      <a href="#how-it-works">Pembagian</a>
+      <a href="#steps">Cara kerja</a>
+      <a href="#results">Hasil</a>
+      <a href="#status">Status</a>
+      <a href="simulation/">Simulasi 1 jam</a>
+      <a class="button sun" href="playground/">Buka playground</a>
+    </nav>
   </div>
 
   <section class="hero" id="hero" aria-labelledby="hero-title">
@@ -203,10 +212,9 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-grid">
+    <div class="footer-grid">
       <div class="footer-about">
-        <img src="/logo.png" alt="VROOO" width="96" height="25">
-        <p>Sistem kendali lampu lalu lintas adaptif bersiklus tetap. Kontrak keputusan, engine TypeScript, dan simulator berjalan langsung di browser tanpa server.</p>
+        <p class="footer-say">Sistem kendali lampu lalu lintas adaptif bersiklus tetap.</p>
       </div>
       <div class="footer-col">
         <h3>Eksplorasi 3D</h3>
@@ -225,7 +233,9 @@
         </ul>
       </div>
     </div>
-    <div class="wrap footer-base">
+    <p class="wordmark" aria-hidden="true">VROOO <span>L</span>AB</p>
+    <div class="footer-base">
+      <p class="copyright">© 2026 VROOO LAB</p>
       <p>Simulasi satu lajur ekuivalen per arah untuk pengujian algoritma; bukan bukti kinerja lapangan.</p>
       <a href="#">Kembali ke atas</a>
     </div>

@@ -255,7 +255,8 @@ dialog {
   max-width: 720px;
   width: calc(100% - 28px);
   max-height: 86dvh;
-  padding: 24px 30px 30px;
+  padding: 0;
+  overflow: hidden;
   background: var(--panel);
   color: var(--ink);
   border: 1px solid var(--line-strong);
@@ -263,10 +264,33 @@ dialog {
   box-shadow: 0 24px 64px rgb(0 0 0 / 0.5);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.62); }
-dialog form { float: right; margin: 0; }
-dialog h2 { font-size: 17px; font-weight: 600; margin: 20px 0 6px; letter-spacing: -0.01em; }
-dialog h2:first-of-type { margin-top: 2px; }
+dialog[open] { display: flex; flex-direction: column; }
+dialog h2 { font-size: 17px; font-weight: 600; margin: 24px 0 6px; letter-spacing: -0.01em; }
 dialog p { max-width: 68ch; margin-top: 8px; line-height: 1.55; color: var(--ink-2); }
+.dialog-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 62px;
+  padding: 12px 20px 12px 30px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-head h2, .dialog-head form { margin: 0; }
+/* Yang bergulir hanya isinya, dan relnya berhenti sebelum sudut bawah, jadi sudut dialog tetap bulat. */
+.dialog-body { min-height: 0; padding: 8px 18px 28px 30px; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.dialog-body::-webkit-scrollbar { width: 12px; }
+.dialog-body::-webkit-scrollbar-track { margin-block: 6px 20px; }
+.dialog-body::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.28) content-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+.dialog-body::-webkit-scrollbar-thumb:hover { background-color: rgb(255 255 255 / 0.45); }
+@supports not selector(::-webkit-scrollbar) {
+  .dialog-body { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.28) transparent; }
+}
 .scroll { overflow-x: auto; margin-top: 10px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 400; }

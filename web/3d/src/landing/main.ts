@@ -14,17 +14,28 @@ import { RESULTS } from "./results.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-// Navbar: penuh saat di puncak halaman, berubah menjadi pill saat digulir.
+/** Batas tata letak lebar, sama dengan media query di landing.css. */
+const WIDE_PX = 900;
+const wide = () => window.innerWidth > WIDE_PX;
+
+// Navbar: tanpa latar saat di puncak halaman, berubah menjadi pill saat digulir.
 const topShell = $("top-shell");
 const syncNav = () => topShell.classList.toggle("scrolled", window.scrollY > 24);
 window.addEventListener("scroll", syncNav, { passive: true });
 syncNav();
 
+// Tombol, klik di luar, dan Esc sudah ditangani browser lewat popover. Memilih tautan juga menutup menu.
+const menu = $("menu");
+menu.addEventListener("click", (e) => {
+  if ((e.target as HTMLElement).closest("a") !== null) menu.hidePopover();
+});
+window.matchMedia(`(min-width: ${WIDE_PX + 1}px)`).addEventListener("change", (e) => {
+  if (e.matches) menu.hidePopover();
+});
+
 // ---- Kota di belakang halaman: simulasi yang sedang berjalan, dilihat dari kamera yang mengikuti gulir ----
 
 const START_MS = 240_000;
-const WIDE_PX = 900;
-const wide = () => window.innerWidth > WIDE_PX;
 /** Satu pemberhentian kamera untuk tiap bagian yang memperlihatkan kota. */
 const STOPS: { id: string; wide: Shot; tall: Shot }[] = [
   {

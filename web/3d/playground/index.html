@@ -77,7 +77,8 @@
   </footer>
 
   <dialog id="greens" aria-labelledby="greens-title">
-    <h2 id="greens-title">Atur lampu tetap</h2>
+    <div class="dialog-head"><h2 id="greens-title">Atur lampu tetap</h2></div>
+    <div class="dialog-body">
     <p>Detik hijau tiap arah. Panjang siklus lampu adaptif selalu sama dengan lampu tetap, jadi yang diadu hanya cara membagi hijaunya.</p>
     <form id="greens-form">
       <div id="greens-rows"></div>
@@ -86,6 +87,7 @@
     </form>
     <h2>Yang disederhanakan</h2>
     <p>Tiap arah punya satu lajur dan giliran hijaunya sendiri. Kendaraan yang berbelok hanya soal tampilan, waktunya dihitung sama dengan yang lurus. Bobot kendaraan dan jarak waktu lepasnya adalah asumsi, jadi ini bukan bukti kinerja di jalan.</p>
+    </div>
   </dialog>
   <script type="module" src="/src/playground/main.ts"></script>
 </body>

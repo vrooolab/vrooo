@@ -39,7 +39,6 @@
 #greens-rows > div { display: grid; grid-template-columns: 96px 1fr 64px; align-items: center; gap: 12px; }
 #greens-rows input { min-height: 0; padding: 0; border: 0; background: none; accent-color: var(--sun); }
 #greens-rows output { text-align: right; font-variant-numeric: tabular-nums; }
-#greens form { float: none; }
 .cycle-length { margin-top: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .actions { display: flex; gap: 8px; margin: 16px 0 26px; }
 .actions button { min-height: 40px; border-radius: 12px; }

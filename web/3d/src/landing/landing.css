@@ -46,8 +46,8 @@ p { color: var(--ink-2); }
 .city:is([data-at="step-check"], [data-at="end"]) .arm-label { opacity: 0; }
 
 /*
- * Navbar: penuh dari tepi ke tepi saat di puncak halaman (tombol belum pill),
- * lalu menyusut halus menjadi pill bundar (radius 999px) saat digulir.
+ * Navbar: tanpa latar saat di puncak halaman, hanya bayangan hitam yang memudar ke bawah supaya
+ * tulisannya terbaca di atas kota. Saat digulir, menyusut menjadi pill bundar berlatar gelap.
  */
 .top-shell {
   position: fixed;
@@ -57,6 +57,16 @@ p { color: var(--ink-2); }
   pointer-events: none;
   transition: padding-top 0.3s var(--ease);
 }
+.top-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 176px;
+  background: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.62) 26%, rgb(0 0 0 / 0.34) 54%, rgb(0 0 0 / 0.1) 80%, transparent);
+  transition: opacity 0.3s var(--ease);
+}
+.top-shell.scrolled::before { opacity: 0; }
 .top {
   pointer-events: auto;
   display: flex;
@@ -66,10 +76,8 @@ p { color: var(--ink-2); }
   height: 68px;
   margin-inline: auto;
   padding-inline: max(40px, calc((100% - 1200px) / 2));
-  background: rgb(18 21 24 / 0.8);
-  backdrop-filter: blur(8px);
+  background: rgb(18 21 24 / 0);
   border: 1px solid transparent;
-  border-bottom-color: var(--line);
   border-radius: 0;
   transition:
     max-width 0.34s var(--ease),
@@ -86,6 +94,7 @@ p { color: var(--ink-2); }
   height: 54px;
   padding-inline: 22px 9px;
   background: rgb(18 21 24 / 0.94);
+  backdrop-filter: blur(8px);
   border-color: var(--line-strong);
   border-radius: 999px;
   box-shadow: 0 14px 36px rgb(0 0 0 / 0.3);
@@ -96,11 +105,12 @@ p { color: var(--ink-2); }
 .top nav a, .top-link {
   font-size: 14px;
   font-weight: 500;
-  color: var(--ink-2);
+  color: var(--ink);
   text-decoration: none;
   transition: color 0.15s var(--ease);
 }
-.top nav a:hover, .top-link:hover { color: var(--ink); }
+.top-shell.scrolled :is(.top nav a, .top-link) { color: var(--ink-2); }
+.top-shell :is(.top nav a, .top-link):hover { color: var(--sun); }
 .top-actions { display: flex; align-items: center; gap: 16px; margin-left: auto; }
 .button.compact {
   height: 36px;
@@ -112,6 +122,72 @@ p { color: var(--ink-2); }
   padding: 0 16px;
   border-radius: 999px;
 }
+
+/* Menu layar kecil: dua garis yang menjadi silang, dan panel melayang di bawahnya (selebar navbar di HP, paling lebar 400px di tablet). */
+.menu-toggle, .menu { display: none; }
+.menu-toggle {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  /* Area sentuhnya 44px, tetapi yang rata dengan tepi isi navbar adalah garisnya (20px). */
+  margin: 0 -12px 0 auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.menu-toggle i {
+  position: absolute;
+  left: calc(50% - 10px);
+  top: calc(50% - 1px);
+  width: 20px;
+  height: 2px;
+  background: var(--ink);
+  border-radius: 1px;
+  transition: transform 0.24s var(--ease);
+}
+.menu-toggle i:first-child { transform: translateY(-4px); }
+.menu-toggle i:last-child { transform: translateY(4px); }
+.top-shell:has(.menu:popover-open) .menu-toggle i:first-child { transform: rotate(45deg); }
+.top-shell:has(.menu:popover-open) .menu-toggle i:last-child { transform: rotate(-45deg); }
+.menu {
+  inset: 70px 16px auto auto;
+  width: min(100% - 32px, 400px);
+  max-height: calc(100dvh - 86px);
+  margin: 0;
+  padding: 8px 22px 20px;
+  overflow-y: auto;
+  pointer-events: auto;
+  color: var(--ink);
+  background: rgb(18 21 24 / 0.94);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line-strong);
+  border-radius: 28px;
+  box-shadow: 0 18px 44px rgb(0 0 0 / 0.42);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    overlay 0.2s allow-discrete,
+    display 0.2s allow-discrete;
+}
+.menu:popover-open { opacity: 1; transform: none; }
+@starting-style {
+  .menu:popover-open { opacity: 0; transform: translateY(-8px); }
+}
+.menu a:not(.button) {
+  display: block;
+  padding: 13px 0;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.menu a:not(.button):nth-last-child(2) { border-bottom: 0; }
+.menu .button { width: 100%; height: 48px; margin-top: 6px; border-radius: 999px; }
 
 /* Hero: dock rendah di desktop, split (3D di atas, teks di bawah) di mobile */
 .hero {
@@ -517,68 +593,75 @@ input[type="range"]::-moz-range-thumb {
 }
 .state .done li::before { background: var(--adaptive); box-shadow: none; }
 
-/* Footer penuh */
+/* Footer: isi rata dengan tepi tulisan VROOO LAB, yang membentang dari ujung ke ujung layar. */
 .site-footer {
+  --gutter: 24px;
   position: relative;
-  padding: 64px 0 36px;
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 88px var(--gutter) 28px;
   background: #0d1013;
-  border-top: 1px solid var(--line);
 }
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 36px 48px;
+  grid-template-columns: 1fr auto auto;
+  gap: 40px 88px;
   align-items: start;
 }
-.footer-about img { display: block; }
-.footer-about p {
-  margin-top: 16px;
-  max-width: 38ch;
-  font-size: 14.5px;
-  line-height: 1.6;
-  color: var(--ink-3);
-}
-.footer-col h3 {
-  margin-bottom: 14px;
-  font-size: 14px;
-  font-weight: 600;
+.footer-about { max-width: 460px; }
+.footer-say {
+  font-size: clamp(25px, 2.5vw, 36px);
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
   color: var(--ink);
 }
-.footer-col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.footer-col a {
-  font-size: 14.5px;
-  color: var(--ink-3);
+.footer-col h3 { margin-bottom: 14px; font-size: 21px; font-weight: 650; letter-spacing: -0.02em; }
+.footer-col ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.footer-col a, .footer-base a {
+  color: var(--ink);
   text-decoration: none;
   transition: color 0.15s var(--ease);
 }
-.footer-col a:hover { color: var(--ink); }
+.footer-col a { font-size: 16.5px; }
+.footer-col a:hover, .footer-base a:hover { color: var(--sun); }
+
+/* cqw menghitung lebar isi footer tanpa bilah gulir. Angka 16.92 dan -0.012em diukur dari font ini supaya tepi V dan B pas di kedua ujungnya. */
+.wordmark {
+  margin: 72px 0 0 -0.012em;
+  font-size: 16.92cqw;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--ink);
+  user-select: none;
+}
+/* Kaki L dan A bersentuhan kalau jaraknya ikut dirapatkan. */
+.wordmark span { letter-spacing: 0; }
 .footer-base {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px 24px;
-  margin-top: 48px;
-  padding-top: 22px;
-  border-top: 1px solid rgb(255 255 255 / 0.08);
-  font-size: 13px;
-  color: var(--ink-3);
+  gap: 8px 32px;
+  margin-top: 32px;
+  font-size: 14px;
 }
 .footer-base p { color: var(--ink-3); }
-.footer-base a {
-  color: var(--ink-2);
-  font-weight: 500;
-  text-decoration: none;
-}
-.footer-base a:hover { color: var(--ink); }
+.footer-base .copyright { font-weight: 600; color: var(--ink); }
+.footer-base a { font-weight: 600; }
 
 @media (max-width: 900px) {
   body { font-size: 15.5px; }
   .wrap { width: calc(100% - 32px); }
   .top { height: 56px; padding-inline: 16px; gap: 12px; }
   .top-shell.scrolled { padding-top: 10px; }
-  .top-shell.scrolled .top { height: 48px; padding-inline: 16px 8px; }
-  .top nav, .top-link { display: none; }
+  .top-shell::before { height: 132px; }
+  .top-shell.scrolled .top { height: 52px; padding-inline: 22px; }
+  .top nav, .top-actions { display: none; }
+  .menu-toggle, .menu:popover-open { display: block; }
 
   /* Mobile hero: split vertikal — jendela 3D terbuka di atas, section teks solid di bawah */
   .hero {
@@ -622,7 +705,15 @@ input[type="range"]::-moz-range-thumb {
   .end { align-items: end; min-height: 78svh; padding: 48px 0 36px; }
   .end-title { max-width: 19ch; }
 
-  .intro, .reading, .state, .footer-grid { grid-template-columns: minmax(0, 1fr); }
+  .intro, .reading, .state { grid-template-columns: minmax(0, 1fr); }
+  .site-footer { --gutter: 16px; padding-top: 64px; }
+  .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
+  .footer-about { grid-column: 1 / -1; }
+  .footer-col h3 { font-size: 19px; }
+  .footer-col a { display: block; padding-block: 5px; }
+  .footer-col ul { gap: 0; }
+  .wordmark { margin-top: 56px; }
+  .footer-base { margin-top: 24px; }
   .paper { padding: 72px 0 80px; }
   .workbench { margin-top: 28px; border-radius: 18px; }
   .workbench-bar { padding: 12px 16px; }

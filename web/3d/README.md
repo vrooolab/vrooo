@@ -71,7 +71,7 @@ Kendaraan di playground bisa berbelok (`scene/routes.ts`), tetapi itu hanya tamp
 
 - **Demo** memanggil `step()` dari engine untuk satu siklus dengan antrean yang diatur pengunjung (kedatangannya nol, karena engine baru dipanggil sekali). Mobil yang tertinggal dihitung dari headway rata-rata simulator.
 - **Angka hasil** di `src/landing/results.ts` dan kalimat di bawah tabelnya disalin dari [laporan konfirmasi](../../research/results/confirmation.md) (`A10` terhadap `B0b`, seed 11 sampai 30). `test/landing.test.ts` gagal bila ada yang berbeda, jadi perbarui berkas itu setelah menjalankan ulang eksperimen.
-- **Kota di latar** hanya satu, diam di belakang seluruh halaman tanpa kabut gradien di atas adegan 3D. Kameranya mengikuti gulir lewat daftar `STOPS` di `src/landing/main.ts`, dan siang menjadi sore sebelum penutup. Bagian dengan kelas `.paper` menutupi kota saat membaca data, dan saat itu tidak ada yang digambar. Bila sistem meminta gerak dikurangi, lalu lintasnya diam dan kamera langsung berpindah.
+- **Kota di latar** hanya satu, diam di belakang seluruh halaman. Di atasnya hanya ada bayangan hitam di balik navbar dan di balik teks langkah. Kameranya mengikuti gulir lewat daftar `STOPS` di `src/landing/main.ts`, dan siang menjadi sore sebelum penutup. Bagian dengan kelas `.paper` menutupi kota saat membaca data, dan saat itu tidak ada yang digambar. Bila sistem meminta gerak dikurangi, lalu lintasnya diam dan kamera langsung berpindah.
 
 ## Gaya
 
