@@ -2,10 +2,10 @@ import { step } from "../../../../engine/ts/src/index.ts";
 import type { Plan } from "../../../../engine/ts/src/index.ts";
 import { planFromGreens } from "../../../../simulator/src/controllers.ts";
 import { DEFAULT_TRAFFIC, scenarioByName } from "../../../../simulator/src/scenarios.ts";
-import { buildSetup } from "../../../../simulator/src/setup.ts";
+import { buildSetup, RECOMMENDED } from "../../../../simulator/src/setup.ts";
 
-/** Hanya antrean yang diatur pengunjung, jadi engine dijalankan tanpa taksiran kedatangan. */
-const setup = buildSetup(scenarioByName("normal"), { traffic: DEFAULT_TRAFFIC, demandModel: "queueOnly" });
+/** Hanya antrean yang diatur pengunjung. Taksiran kedatangannya nol, karena engine baru dipanggil sekali. */
+const setup = buildSetup(scenarioByName("normal"), { traffic: DEFAULT_TRAFFIC, ...RECOMMENDED });
 export const DEMO_CONFIG = setup.engineConfig;
 
 export const phaseGroups = Object.fromEntries(DEMO_CONFIG.phases.map((p) => [p.id, p.groups]));

@@ -1,4 +1,7 @@
-/** Lampu adaptif (A2) terhadap lampu tetap Webster (B0b), 10 seed. Tes mencocokkannya dengan research/results. */
+/**
+ * Lampu adaptif (A10) terhadap lampu tetap Webster (B0b), 20 seed dari research/results/confirmation.json.
+ * Seed itu tidak dipakai saat memilih konfigurasinya. Tes mencocokkan angkanya.
+ */
 export interface ScenarioResult {
   id: string;
   title: string;
@@ -11,10 +14,10 @@ export interface ScenarioResult {
 }
 
 export const RESULTS: ScenarioResult[] = [
-  { id: "shift", title: "Arus berpindah arah", detail: "Utara dan selatan padat setengah jam, lalu giliran timur dan barat.", fixedS: 533.5, adaptiveS: 200.0, changePct: -62.5, significant: true },
-  { id: "surge", title: "Lonjakan dari utara", detail: "Arus utara naik 1,8 kali selama sepuluh menit.", fixedS: 125.9, adaptiveS: 107.4, changePct: -14.8, significant: true },
-  { id: "normal", title: "Arus stabil", detail: "Tiap arah punya arus sendiri yang tidak berubah.", fixedS: 77.2, adaptiveS: 73.8, changePct: -4.4, significant: false },
-  { id: "fluctuating", title: "Naik turun", detail: "Tiap arah bergelombang di sekitar rata-ratanya.", fixedS: 93.3, adaptiveS: 89.4, changePct: -4.2, significant: false },
-  { id: "heavy", title: "Padat", detail: "Stabil, tetapi 12 persen lebih ramai.", fixedS: 122.0, adaptiveS: 118.0, changePct: -3.3, significant: false },
-  { id: "uneven", title: "Satu arah dominan", detail: "Satu arah jauh lebih ramai sepanjang waktu.", fixedS: 61.2, adaptiveS: 66.1, changePct: 8.0, significant: true },
+  { id: "shift", title: "Arus berpindah arah", detail: "Utara dan selatan padat setengah jam, lalu giliran timur dan barat.", fixedS: 538.9, adaptiveS: 128.1, changePct: -76.2, significant: true },
+  { id: "surge", title: "Lonjakan dari utara", detail: "Arus utara naik 1,8 kali selama sepuluh menit.", fixedS: 123.1, adaptiveS: 107.7, changePct: -12.5, significant: true },
+  { id: "normal", title: "Arus stabil", detail: "Tiap arah punya arus sendiri yang tidak berubah.", fixedS: 80.7, adaptiveS: 77.5, changePct: -3.9, significant: false },
+  { id: "fluctuating", title: "Naik turun", detail: "Tiap arah bergelombang di sekitar rata-ratanya.", fixedS: 98.0, adaptiveS: 90.8, changePct: -7.3, significant: true },
+  { id: "heavy", title: "Padat", detail: "Stabil, tetapi 12 persen lebih ramai.", fixedS: 129.7, adaptiveS: 124.6, changePct: -3.9, significant: true },
+  { id: "uneven", title: "Satu arah dominan", detail: "Satu arah jauh lebih ramai sepanjang waktu.", fixedS: 60.8, adaptiveS: 55.3, changePct: -9.0, significant: true },
 ];

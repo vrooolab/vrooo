@@ -26,9 +26,8 @@ export class PlanBar {
       seg.dataset.arm = arm.id;
       seg.style.flex = `${p.greenMs + p.yellowMs + p.allRedMs} 1 0`;
       const green = Math.round(p.greenMs / 1000);
-      const name = Object.assign(document.createElement("span"), { textContent: arm.name });
-      name.dataset.short = arm.name[0];
-      seg.replaceChildren(name, String(green));
+      seg.dataset.short = arm.name[0];
+      seg.replaceChildren(Object.assign(document.createElement("span"), { textContent: arm.name }), String(green));
       const delta = Math.round(p.deltaFromBaseMs / 1000);
       seg.dataset.delta = delta > 0 ? "more" : delta < 0 ? "less" : "same";
       if (delta !== 0) seg.append(Object.assign(document.createElement("i"), { textContent: `${delta > 0 ? "+" : "−"}${Math.abs(delta)}` }));

@@ -106,7 +106,7 @@ export function leafTextures(): { map: CanvasTexture; alphaMap: CanvasTexture } 
 export function grassTexture(): CanvasTexture {
   const [c, ctx] = canvas(256, 256);
   const rand = makeRng(13);
-  ctx.fillStyle = "#757653";
+  ctx.fillStyle = "#87994f";
   ctx.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 700; i++) {
     ctx.fillStyle = rand() < 0.5 ? "rgba(70,92,44,.16)" : "rgba(150,136,98,.14)";
@@ -117,48 +117,4 @@ export function grassTexture(): CanvasTexture {
   const t = tiled(c);
   t.repeat.set(24, 24);
   return t;
-}
-
-const SEGMENTS = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
-
-/** Papan hitung mundur tujuh segmen. `null` digambar sebagai dua strip. */
-export class CountdownFace {
-  readonly texture: CanvasTexture;
-  private ctx: CanvasRenderingContext2D;
-  private shown = "";
-
-  constructor() {
-    const [c, ctx] = canvas(128, 96);
-    this.ctx = ctx;
-    this.texture = new CanvasTexture(c);
-    this.texture.colorSpace = SRGBColorSpace;
-  }
-
-  draw(seconds: number | null, color: string): void {
-    const text = seconds === null ? "--" : String(Math.min(199, seconds));
-    if (this.shown === text + color) return;
-    this.shown = text + color;
-    const { ctx } = this;
-    ctx.fillStyle = "#0b0e0f";
-    ctx.fillRect(0, 0, 128, 96);
-    const w = text.length > 2 ? 26 : 38;
-    const step = w + 14;
-    let x = 64 - (step * text.length - 14) / 2;
-    for (const ch of text) {
-      this.digit(x, 14, w, 68, ch === "-" ? "g" : SEGMENTS[Number(ch)]!, color);
-      x += step;
-    }
-    this.texture.needsUpdate = true;
-  }
-
-  private digit(x: number, y: number, w: number, h: number, on: string, color: string): void {
-    const k = 8;
-    const m = h / 2;
-    const bars: { [s: string]: [number, number, number, number] } = {
-      a: [x, y, w, k], b: [x + w - k, y, k, m], c: [x + w - k, y + m, k, m], d: [x, y + h - k, w, k],
-      e: [x, y + m, k, m], f: [x, y, k, m], g: [x, y + m - k / 2, w, k],
-    };
-    this.ctx.fillStyle = color;
-    for (const s of on) this.ctx.fillRect(...bars[s]!);
-  }
 }

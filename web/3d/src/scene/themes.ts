@@ -20,8 +20,8 @@ export interface Theme {
 
 export const THEMES: { [id in ThemeId]: Theme } = {
   day: {
-    label: "Siang", sky: "#c3d3da", hemiSky: "#cfe0ec", hemiGround: "#6d6a58", hemi: 1.15,
-    sun: "#fff1d8", sunPower: 3.1, sunPos: [80, 82, -22], env: 0.35,
+    label: "Siang", sky: "#b9def0", hemiSky: "#d6e9f6", hemiGround: "#7c7a5c", hemi: 1.3,
+    sun: "#fff0cf", sunPower: 3.6, sunPos: [80, 82, -22], env: 0.35,
     glass: "#4a6470", glassLit: "#5f7a86", lampsOn: false, headlight: "#eceee9", signalGlow: 0.4,
   },
   dusk: {

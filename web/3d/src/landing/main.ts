@@ -1,49 +1,72 @@
 import "@fontsource-variable/plus-jakarta-sans";
 import "../ui/base.css";
 import "./landing.css";
-import { ARMS } from "../scene/layout.ts";
+import { ARMS, armOf } from "../scene/layout.ts";
 import { Stage } from "../scene/stage.ts";
 import type { Shot } from "../scene/stage.ts";
 import type { ThemeId } from "../scene/themes.ts";
 import { Recorder } from "../sim/client.ts";
-import type { Recording } from "../sim/recording.ts";
-import { cycleIndexAt, lightAt, planAt } from "../sim/replay.ts";
+import type { Recording, Track } from "../sim/recording.ts";
+import { cycleIndexAt, lightAt, planAt, queueAt } from "../sim/replay.ts";
 import { PlanBar } from "../ui/plan-bar.ts";
 import { adaptivePlan, fixedPlan, leftBehind, phaseGroups } from "./demo.ts";
 import { RESULTS } from "./results.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-// ---- Hero: simulasi yang sedang berjalan ----
+// ---- Kota di belakang halaman: simulasi yang sedang berjalan, dilihat dari kamera yang mengikuti gulir ----
 
 const START_MS = 240_000;
-const HERO: { [layout in "wide" | "tall"]: Shot } = {
-  wide: { pos: [92, 84, 114], target: [0, 0, 0], fov: 21, shift: [0.17, 0] },
-  tall: { pos: [98, 92, 122], target: [0, 0, 0], fov: 20, shift: [0, 0.2] },
-};
-/** Gambar diam dari kota yang sama, diambil sekali setelah simulasi siap. */
-const SHOTS: { id: string; shot: Shot; theme: ThemeId; t: number }[] = [
-  { id: "shot-count", shot: { pos: [16, 58, 58], target: [-2, 0, 27], fov: 28 }, theme: "dusk", t: 246_000 },
-  { id: "shot-share", shot: { pos: [44, 44, 52], target: [0, 0, 1], fov: 30 }, theme: "dusk", t: 262_000 },
-  { id: "shot-check", shot: { pos: [3, 4, 32], target: [-3.6, 4.6, 12], fov: 24 }, theme: "dusk", t: 300_000 },
-  { id: "shot-evening", shot: { pos: [70, 54, 96], target: [-16, 0, 6], fov: 26 }, theme: "night", t: 420_000 },
+const WIDE_PX = 900;
+const wide = () => window.innerWidth > WIDE_PX;
+/** Satu pemberhentian kamera untuk tiap bagian yang memperlihatkan kota. */
+const STOPS: { id: string; wide: Shot; tall: Shot }[] = [
+  {
+    id: "hero",
+    wide: { pos: [92, 84, 114], target: [0, 0, 0], fov: 21, shift: [0.17, 0] },
+    tall: { pos: [98, 92, 122], target: [0, 0, 0], fov: 22, shift: [0, 0.2] },
+  },
+  {
+    id: "step-count",
+    wide: { pos: [16, 58, 58], target: [-2, 0, 27], fov: 32, shift: [0.18, 0] },
+    tall: { pos: [16, 58, 58], target: [-2, 0, 24], fov: 30, shift: [0, -0.18] },
+  },
+  {
+    id: "step-share",
+    wide: { pos: [54, 54, 62], target: [0, 0, 0], fov: 32, shift: [0.18, 0] },
+    tall: { pos: [54, 60, 62], target: [0, 0, 0], fov: 32, shift: [0, -0.2] },
+  },
+  {
+    id: "step-check",
+    wide: { pos: [3, 7.6, 33], target: [-3.6, 4.7, 12], fov: 26, shift: [0.2, 0] },
+    tall: { pos: [3, 7.6, 33], target: [-3.6, 4.7, 12], fov: 30, shift: [0, -0.16] },
+  },
+  {
+    id: "end",
+    wide: { pos: [70, 54, 96], target: [-6, 0, 2], fov: 26, shift: [0.14, 0] },
+    tall: { pos: [80, 74, 104], target: [0, 0, 0], fov: 22, shift: [0, 0.16] },
+  },
 ];
-const hero = $("hero");
-const heroPlan = new PlanBar($("hero-plan"));
+/** Siang menjadi sore di antara dua pemberhentian terakhir, saat kota tertutup bagian hasil. */
+const SUNSET = STOPS.length - 1.5;
+
+const city = $("city");
+const stops = STOPS.map((s) => $(s.id));
+const cyclePlan = new PlanBar($("cycle-plan"));
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 let rec: Recording | null = null;
 let time = START_MS;
-let visible = true;
+let theme: ThemeId = "day";
 
-heroPlan.show(fixedPlan, phaseGroups);
+cyclePlan.show(fixedPlan, phaseGroups);
 
 let stage: Stage | null = null;
 try {
-  stage = new Stage($<HTMLCanvasElement>("hero-scene"), $("hero-stage"), [$("hero-pane")], { interactive: false });
-  stage.setTheme("dusk");
-  const frameHero = () => stage!.setShot(window.innerWidth > 900 ? HERO.wide : HERO.tall);
-  window.addEventListener("resize", frameHero);
-  frameHero();
+  stage = new Stage($<HTMLCanvasElement>("city-scene"), city, [$("city-view")], {
+    interactive: false,
+    labelsFrom: () => (wide() ? Math.max(window.innerWidth * 0.46, 560) + 65 : 44),
+  });
+  stage.setTheme(theme);
 } catch (err) {
   // Tanpa WebGL halaman tetap utuh, hanya tanpa gambar kota.
   console.error(err);
@@ -53,37 +76,81 @@ new Recorder(
   (r) => {
     rec = r;
     stage?.setRecording(0, r);
-    takeShots([...SHOTS]);
   },
   (message) => console.error(message),
-).request({ scenario: "shift", spec: "A2", seed: 1, noisy: false });
+).request({ scenario: "shift", spec: "A10", seed: 1, noisy: false });
 
-/** Satu gambar per jeda, supaya hero tidak tersendat. */
-function takeShots(left: typeof SHOTS): void {
-  const next = left.shift();
-  if (next === undefined || stage === null) return;
-  setTimeout(() => {
-    stage!.snapshot($<HTMLCanvasElement>(next.id), next.shot, next.theme, next.t);
-    takeShots(left);
-  }, 250);
+/** Letak gulir dalam satuan pemberhentian: 1 berarti pemberhentian kedua tepat di tengah layar, 1.5 di antaranya. */
+function scrolledTo(): number {
+  const middle = window.innerHeight / 2;
+  const centers = stops.map((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top + r.height / 2;
+  });
+  const next = centers.findIndex((c) => c > middle);
+  if (next === 0) return 0;
+  if (next < 0) return stops.length - 1;
+  return next - 1 + (middle - centers[next - 1]!) / (centers[next]! - centers[next - 1]!);
 }
 
-new IntersectionObserver(([entry]) => (visible = entry!.isIntersecting)).observe(hero);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const mixAll = <T extends number[]>(a: T, b: T, k: number) => a.map((x, i) => mix(x, b[i]!, k)) as T;
 
+/** Kamera diam sebentar di tiap pemberhentian, lalu berpindah dengan awal dan akhir yang pelan. */
+function shotAt(at: number): Shot {
+  const layout = wide() ? "wide" : "tall";
+  const i = Math.min(STOPS.length - 2, Math.floor(at));
+  const [a, b] = [STOPS[i]![layout], STOPS[i + 1]![layout]];
+  const u = Math.min(1, Math.max(0, (at - i - 0.12) / 0.76));
+  const k = u * u * (3 - 2 * u);
+  return { pos: mixAll(a.pos, b.pos, k), target: mixAll(a.target, b.target, k), fov: mix(a.fov, b.fov, k), shift: mixAll(a.shift!, b.shift!, k) };
+}
+
+const windows = new Set<Element>();
+const watcher = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) windows.add(e.target);
+    else windows.delete(e.target);
+  }
+});
+for (const id of ["hero", "steps", "end"]) watcher.observe($(id));
+
+const labelOf = (r: Track, arm: string) => ({
+  text: `${armOf(arm).name} ${queueAt(r.groups.find((g) => g.id === arm)!, time)}${wide() ? " antre" : ""}`,
+  light: lightAt(r, arm, time),
+});
+
+let at = -1;
+let framed = "";
 let last = performance.now();
 function frame(now: number): void {
   const dt = Math.min(100, now - last);
   last = now;
-  if (visible) {
-    if (rec !== null && !still.matches) time = time + dt >= rec.durationMs ? START_MS : time + dt;
-    stage?.render(time);
-    if (rec !== null) {
-      const r = rec;
-      heroPlan.show(planAt(r, time), r.phaseGroups);
-      heroPlan.play((time - cycleIndexAt(r, time) * r.cycleMs) / r.cycleMs, (arm) => lightAt(r, arm, time));
-    }
-  }
   requestAnimationFrame(frame);
+  if (windows.size === 0) {
+    at = -1;
+    return;
+  }
+
+  const goal = still.matches ? Math.round(scrolledTo()) : scrolledTo();
+  at = at < 0 || still.matches || Math.abs(goal - at) < 0.0005 ? goal : at + (goal - at) * (1 - Math.exp(-dt / 110));
+  const key = `${at.toFixed(4)}|${wide()}`;
+  if (key !== framed) {
+    framed = key;
+    stage?.setShot(shotAt(at));
+  }
+  const nearest = STOPS[Math.round(goal)]!.id;
+  if (city.dataset.at !== nearest) $("signal").dataset.at = city.dataset.at = nearest;
+  const wanted: ThemeId = goal > SUNSET ? "dusk" : "day";
+  if (wanted !== theme) stage?.setTheme((theme = wanted));
+
+  if (rec !== null && !still.matches) time = time + dt >= rec.durationMs ? START_MS : time + dt;
+  stage?.render(time, labelOf);
+  if (rec !== null) {
+    const r = rec;
+    cyclePlan.show(planAt(r, time), r.phaseGroups);
+    cyclePlan.play((time - cycleIndexAt(r, time) * r.cycleMs) / r.cycleMs, (arm) => lightAt(r, arm, time));
+  }
 }
 requestAnimationFrame(frame);
 
@@ -96,7 +163,7 @@ const PRESETS: { [id: string]: [number, number, number, number] } = {
   full: [40, 40, 40, 40],
 };
 const bars = { fixed: new PlanBar($("demo-fixed")), adaptive: new PlanBar($("demo-adaptive")) };
-const LANE_CELL = '<td><div class="lane"><div class="cars"><i class="go"></i><i class="wait"></i></div><span class="left"></span></div></td>';
+const LANE_CELL = '<td><div class="lane"><div class="cars"><i class="passed"></i><i class="stuck"></i></div><span class="left"></span></div></td>';
 const rows = ARMS.map((a) => {
   const row = document.createElement("tr");
   row.innerHTML = `<th scope="row"><div class="queue"><label for="queue-${a.id}">${a.name}</label><input id="queue-${a.id}" type="range" min="0" max="40"><output for="queue-${a.id}"></output></div></th>${LANE_CELL}${LANE_CELL}`;
@@ -107,8 +174,8 @@ const rows = ARMS.map((a) => {
 });
 
 function drawLane(cell: HTMLElement, cars: number, left: number): void {
-  cell.querySelector<HTMLElement>(".go")!.style.setProperty("--n", String(cars - left));
-  cell.querySelector<HTMLElement>(".wait")!.style.setProperty("--n", String(left));
+  cell.querySelector<HTMLElement>(".passed")!.style.setProperty("--n", String(cars - left));
+  cell.querySelector<HTMLElement>(".stuck")!.style.setProperty("--n", String(left));
   const count = cell.querySelector<HTMLElement>(".left")!;
   count.textContent = String(left);
   count.dataset.some = String(left > 0);
@@ -150,18 +217,20 @@ updateDemo("north");
 
 // ---- Hasil ----
 
-const SCALE = { min: -65, max: 12 };
-const at = (pct: number) => ((pct - SCALE.min) / (SCALE.max - SCALE.min)) * 100;
+const SCALE = { min: -80, max: 14 };
+const place = (pct: number) => ((pct - SCALE.min) / (SCALE.max - SCALE.min)) * 100;
+const at0 = place(0);
 const num = (x: number) => x.toFixed(0);
+$("result-scale").insertAdjacentHTML("beforeend", `<span class="shorter" style="right:${100 - at0}%">lebih singkat</span><span class="longer" style="left:${at0}%">lebih lama</span>`);
 
 for (const r of RESULTS) {
   const kind = !r.significant ? "same" : r.changePct < 0 ? "better" : "worse";
   const verdict = kind === "same" ? "Tidak berbeda nyata" : `${Math.abs(r.changePct).toFixed(0)}% ${kind === "better" ? "lebih singkat" : "lebih lama"}`;
-  const [from, to] = [Math.min(at(0), at(r.changePct)), Math.max(at(0), at(r.changePct))];
+  const [from, to] = [Math.min(at0, place(r.changePct)), Math.max(at0, place(r.changePct))];
   const row = document.createElement("tr");
   row.innerHTML =
     `<th scope="row"><b>${r.title}</b><span>${r.detail}</span></th>` +
-    `<td class="track"><div class="axis" style="left:${at(0)}%"></div><div class="mark ${kind}" style="left:${from}%;width:${to - from}%"></div></td>` +
+    `<td class="track"><div class="axis" style="left:${at0}%"></div><div class="mark ${kind}" style="left:${from}%;width:${to - from}%"></div></td>` +
     `<td class="verdict"><b>${verdict}</b><span>${num(r.fixedS)} menjadi ${num(r.adaptiveS)} detik</span></td>`;
   $("result-rows").append(row);
 }

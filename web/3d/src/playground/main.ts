@@ -47,9 +47,9 @@ let world: LiveWorld;
 
 let stage: Stage | null = null;
 try {
-  const panes = [...stageEl.querySelectorAll<HTMLElement>(".pane")];
-  stage = new Stage($<HTMLCanvasElement>("scene"), stageEl, panes, { interactive: true, turns: true, zoom: 1.1 });
-  stage.setTheme("dusk");
+  const views = [...stageEl.querySelectorAll<HTMLElement>(".view")];
+  stage = new Stage($<HTMLCanvasElement>("scene"), stageEl, views, { interactive: true, turns: true, zoom: 1.1 });
+  stage.setTheme("day");
 } catch (err) {
   console.error(err);
   $("failed").hidden = false;
@@ -164,11 +164,9 @@ stageEl.addEventListener("pointermove", (e) => {
   stageEl.classList.toggle("aim", arm !== null);
 });
 stageEl.addEventListener("pointerleave", () => stage?.highlight(null));
-const look = stageEl.querySelector<HTMLElement>(".look")!;
-for (const type of ["pointerdown", "pointerup", "wheel"]) look.addEventListener(type, (e) => e.stopPropagation());
 
 // ---- Tampilan ----
-$<HTMLSelectElement>("light").replaceChildren(...Object.entries(THEMES).map(([id, t]) => new Option(t.label, id, false, id === "dusk")));
+$<HTMLSelectElement>("light").replaceChildren(...Object.entries(THEMES).map(([id, t]) => new Option(t.label, id, false, id === "day")));
 $<HTMLSelectElement>("light").addEventListener("change", (e) => stage?.setTheme((e.target as HTMLSelectElement).value as ThemeId));
 $<HTMLSelectElement>("camera").addEventListener("change", (e) => stage?.setPreset((e.target as HTMLSelectElement).value as CameraPreset));
 choice("views", (v) => {

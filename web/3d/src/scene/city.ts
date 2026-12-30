@@ -51,7 +51,7 @@ interface Clump {
 
 function foliage(c: Clump, rand: () => number): BufferGeometry {
   const [pos, nor, uv, col, idx]: [number[], number[], number[], number[], number[]] = [[], [], [], [], []];
-  const [low, high, tint] = [new Color("#2b3a1e"), new Color("#7b8a4a"), new Color()];
+  const [low, high, tint] = [new Color("#36561f"), new Color("#93b04c"), new Color()];
   const [n, u, v, p] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   for (let i = 0; i < c.cards; i++) {
     // Titik tersebar rata di permukaan bola, sedikit masuk ke dalam.
@@ -314,7 +314,7 @@ export class City {
         plant([[13, 39], [39, 39], [41, 14]], 1.2, 0.4);
       } else {
         // Taman, selalu di sisi yang paling dekat dengan kamera bawaan.
-        solid.at(24, 24).box(29, 0.12, 29, 0, 0.1, 0, "#5d6b3d");
+        solid.at(24, 24).box(29, 0.12, 29, 0, 0.1, 0, "#769a44");
         solid.at(24, 24, Math.PI / 4).box(2.4, 0.05, 36, 0, 0.19, 0, "#b5a88f").box(36, 0.05, 2.4, 0, 0.19, 0, "#b5a88f");
         solid.at(...at(24, 24)).add(new CylinderGeometry(4.2, 4.2, 0.4, 28), "#b5a88f", scaled(0, 0.25, 0, 1, 1, 1)).add(new CylinderGeometry(0.5, 1.1, 4.6, 6), "#e9e7dd", scaled(0, 2.6, 0, 1, 1, 1));
         plant([[14, 31], [34, 15], [36, 27], [27, 36], [15, 22], [22, 14]], 1.1, 0.3);

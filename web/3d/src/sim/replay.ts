@@ -26,23 +26,6 @@ export function lightAt(rec: Track, groupId: string, t: number): Light {
   return e < p.greenMs ? "green" : "yellow";
 }
 
-/**
- * Sisa waktu lampu yang sedang menyala (ms), atau null bila memang belum bisa diketahui.
- * Rencana adaptif baru ditetapkan di awal siklus. Jadi arah yang hijaunya sudah lewat baru tahu gilirannya setelah
- * siklus berikut dimulai, kecuali fase pertama yang selalu mulai di awal siklus. Rekaman sebenarnya tahu jawabannya,
- * tetapi lampu di jalan tidak, jadi tidak ditampilkan.
- */
-export function remainingAt(rec: Track, groupId: string, t: number): number | null {
-  const c = cycleIndexAt(rec, t);
-  const p = phaseOf(rec, rec.plans[c]!, groupId);
-  const e = t - c * rec.cycleMs - p.startOffsetMs;
-  if (e < 0) return -e;
-  if (e < p.greenMs) return p.greenMs - e;
-  if (e < p.greenMs + p.yellowMs) return p.greenMs + p.yellowMs - e;
-  if (rec.engine && p.startOffsetMs > 0) return null;
-  return rec.cycleMs - e;
-}
-
 /** Banyaknya elemen awal dengan key <= t pada daftar yang terurut menaik. */
 function countUntil(vehicles: Vehicle[], key: (v: Vehicle) => number, t: number): number {
   let lo = 0;

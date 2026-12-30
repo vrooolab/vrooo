@@ -3,7 +3,7 @@ import { EngineController, FixedController } from "../../../../simulator/src/con
 import { LiveSimulation } from "../../../../simulator/src/live.ts";
 import { hashSeed, lognormalMean1, makeRng } from "../../../../simulator/src/rng.ts";
 import { DEFAULT_TRAFFIC } from "../../../../simulator/src/scenarios.ts";
-import { buildSetup } from "../../../../simulator/src/setup.ts";
+import { buildSetup, RECOMMENDED } from "../../../../simulator/src/setup.ts";
 import type { Setup } from "../../../../simulator/src/setup.ts";
 import type { GroupSim } from "../../../../simulator/src/traffic.ts";
 import type { Scenario, TrafficParams, Vehicle } from "../../../../simulator/src/types.ts";
@@ -58,7 +58,7 @@ interface Planned {
 export function setupFor(arms: string[], greensS: number[]): { scenario: Scenario; setup: Setup } {
   const mean = Object.fromEntries(arms.map((a) => [a, 900 / arms.length]));
   const scenario: Scenario = { name: "playground", description: "", durationMs: DURATION_MS, warmupMs: 0, groups: arms, rateEkvPerHour: () => 0, meanEkvPerHour: mean };
-  const setup = buildSetup(scenario, { traffic: TRAFFIC });
+  const setup = buildSetup(scenario, { traffic: TRAFFIC, ...RECOMMENDED });
   const cfg = setup.engineConfig;
   const greens = greensS.map((g) => Math.round(g) * 1000);
   const total = greens.reduce((a, b) => a + b, 0);

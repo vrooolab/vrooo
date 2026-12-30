@@ -41,7 +41,7 @@ Isi `dist/` memakai path relatif, jadi dapat ditaruh di hosting statis mana pun.
 - **Klik satu kendaraan** untuk melihat waktu tunggunya di kedua sisi. "Ikuti" membuat kamera tiap sisi mengikuti kendaraan yang sama.
 - Seret untuk memutar kamera, gulir untuk mendekat, klik kanan dan seret untuk menggeser. Kedua sisi selalu memakai sudut yang sama.
 - Mengganti lampu di satu sisi tidak mengubah menit yang sedang dilihat. Mengganti skenario atau seed memulai ulang di menit ke-4, saat jalan sudah terisi.
-- Papan hitung mundur menampilkan `--` bila giliran berikutnya belum diputuskan. Rencana adaptif baru ditetapkan di awal siklus, jadi lampu di jalan pun tidak akan tahu.
+- Tiang lampunya sengaja tanpa hitung mundur. Hijau sekarang terkunci sejak awal siklus, tetapi koreksi di tengah hijau sudah direncanakan (ODV 6.4), dan angka yang melompat akan dibaca pengendara sebagai lampu rusak. Sisa waktu tetap terbaca di pita siklus.
 
 ## Cara kerja
 
@@ -69,13 +69,13 @@ Kendaraan di playground bisa berbelok (`scene/routes.ts`), tetapi itu hanya tamp
 
 ## Halaman depan
 
-- **Demo** memanggil `step()` dari engine untuk satu siklus dengan antrean yang diatur pengunjung (model `queueOnly`, tanpa kedatangan). Mobil yang tertinggal dihitung dari headway rata-rata simulator.
-- **Angka hasil** di `src/landing/results.ts` disalin dari [`research/results`](../../research/results/baseline-vs-adaptive.md). `test/landing.test.ts` gagal bila keduanya berbeda, jadi perbarui berkas itu setelah menjalankan ulang eksperimen.
-- Gambar di bagian langkah dan penutup diambil sekali dari kota yang sama (`Stage.snapshot`), bukan berkas gambar. Bila sistem meminta gerak dikurangi, kotanya diam.
+- **Demo** memanggil `step()` dari engine untuk satu siklus dengan antrean yang diatur pengunjung (kedatangannya nol, karena engine baru dipanggil sekali). Mobil yang tertinggal dihitung dari headway rata-rata simulator.
+- **Angka hasil** di `src/landing/results.ts` dan kalimat di bawah tabelnya disalin dari [laporan konfirmasi](../../research/results/confirmation.md) (`A10` terhadap `B0b`, seed 11 sampai 30). `test/landing.test.ts` gagal bila ada yang berbeda, jadi perbarui berkas itu setelah menjalankan ulang eksperimen.
+- **Kota di latar** hanya satu, diam di belakang seluruh halaman. Kameranya mengikuti gulir lewat daftar `STOPS` di `src/landing/main.ts`, dan siang menjadi sore sebelum penutup. Bagian dengan kelas `.ground` menutupi kota, dan saat itu tidak ada yang digambar. Bila sistem meminta gerak dikurangi, lalu lintasnya diam dan kamera langsung berpindah.
 
 ## Gaya
 
-Kota di sore hari: aspal gelap, gedung beton, pohon rindang, dan cahaya rendah yang hangat. Semua warna bangunan sengaja kusam supaya kendaraan dan lampu tetap paling menonjol. Antarmukanya memakai biru tua dari bayangan (kelas `.dark` di `ui/base.css`) dengan satu aksen kuning untuk tombol utama. Hijau dan merah selalu berarti sesuatu: jalan atau tertahan, membaik atau memburuk.
+Kota di siang hari yang cerah: aspal, gedung beton krem, dan rumput yang segar. Warna bangunan tetap lebih tenang daripada kendaraan dan lampunya. Antarmukanya biru rambu dengan tulisan putih, sama di semua halaman (token di `ui/base.css`; warna grafik di `simulation/timeline.ts` disalin dari sana). Hijau dan merah tidak dipakai untuk latar atau hiasan: hijau berarti jalan atau membaik, merah berarti tertahan atau memburuk. Tombol utama kuning, tombol lain putih, dan kontrol pilihan biru gelap dengan pilihan aktif putih.
 
 ## Berkas
 
@@ -88,11 +88,11 @@ Kota di sore hari: aspal gelap, gedung beton, pohon rindang, dan cahaya rendah y
 | `src/sim/recording.ts`, `worker.ts`, `client.ts` | Merekam simulasi di Web Worker |
 | `src/sim/live-world.ts` | Dua simulasi langsung yang menerima kendaraan kapan saja |
 | `src/sim/trajectory.ts` | Lintasan kendaraan dari waktu tiba dan lepas |
-| `src/sim/replay.ts` | Lampu, hitung mundur, antrean, dan metrik pada waktu t |
+| `src/sim/replay.ts` | Lampu, antrean, dan metrik pada waktu t |
 | `src/scene/stage.ts` | Renderer, kamera, dua panel dalam satu kanvas, pemilihan kendaraan |
 | `src/scene/city.ts`, `vehicles.ts`, `routes.ts`, `signals.ts` | Kota, kendaraan (instanced), jalur belok, dan lampu; semuanya prosedural tanpa berkas model |
 | `src/scene/builder.ts`, `layout.ts`, `themes.ts`, `textures.ts` | Alat bantu geometri, ukuran jalan, pencahayaan, dan tekstur |
-| `src/ui/` | Token warna, tombol, pita siklus, dan tata letak panggung yang dipakai bersama |
+| `src/ui/` | Token warna, tombol, pita siklus, label arah, dan tata letak dua panel yang dipakai bersama |
 
 ## Batas
 

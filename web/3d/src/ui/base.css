@@ -1,36 +1,33 @@
-/* Dipakai kedua halaman. Kota di sore hari: bayangan biru tua, cahaya kuning hangat. */
+/*
+ * Dipakai semua halaman. Latarnya biru rambu, supaya hijau dan merah hanya dipakai untuk data.
+ * Tombol utama kuning, tombol lain putih, dan kontrol pilihan memakai --well.
+ */
 :root {
-  --page: #e6e5de;
-  --panel: #f6f5f0;
-  --step: #d5d6cf;
-  --ink: #17211f;
-  --ink-2: #485552;
-  --ink-3: #55615e;
-  --line: rgb(23 33 31 / 0.12);
-  --go: #0b7a4c;
-  --wait: #c4472f;
-  --fixed: #8b9794;
-  --hover: #2c3936;
-  --sun: #f4cf77;
+  color-scheme: dark;
+  --page: #1a4fb5;
+  /* Lapisan di atas gambar kota, ditulis sebagai r g b supaya bisa diberi tembus pandang. */
+  --veil: 20 64 152;
+  --panel: #1746a3;
+  /* Bidang cekung: pilihan, pita siklus, jalur antrean, dan label di gambar. */
+  --well: #0b2a66;
+  --well-hover: #143a85;
+  --ink: #ffffff;
+  --ink-2: #e3ecfc;
+  --ink-3: #cfddf8;
+  --line: rgb(255 255 255 / 0.24);
+  --on-light: #0a1f4d;
+  --go: #4be38f;
+  --wait: #ffc4b5;
+  --stop: #ff6b57;
+  --adaptive: var(--go);
+  --fixed: #f0dfbd;
+  --hover: #dbe7ff;
+  --sun: #ffd24a;
+  --sun-hover: #ffdf7d;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dark {
-  --page: #14202a;
-  --panel: #1d2b36;
-  --step: #2d3d49;
-  --ink: #f1f3ef;
-  --ink-2: #c0cacd;
-  --ink-3: #9aa8ad;
-  --line: rgb(241 243 239 / 0.13);
-  --go: #15804f;
-  --wait: #e8735a;
-  --fixed: #93a3a9;
-  --hover: #d9dfdc;
-  background: var(--page);
-  color: var(--ink);
-}
-
+body { background: var(--page); color: var(--ink); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
@@ -44,7 +41,7 @@ h1, h2, h3, p { margin: 0; }
   padding: 0 24px;
   border-radius: 12px;
   background: var(--ink);
-  color: var(--panel);
+  color: var(--page);
   font-size: 16px;
   font-weight: 600;
   text-decoration: none;
@@ -52,10 +49,9 @@ h1, h2, h3, p { margin: 0; }
 }
 .button:hover { background: var(--hover); }
 .button:active { transform: scale(0.98); }
-.button.quiet { height: 40px; padding: 0 16px; border-radius: 10px; font-size: 15px; color: var(--ink); background: rgb(20 32 42 / 0.72); }
-.button.quiet:hover { background: rgb(20 32 42 / 0.9); }
-.button.sun { background: var(--sun); color: #17211f; }
-.button.sun:hover { background: #fadd95; }
+.button.quiet { height: 40px; padding: 0 16px; border-radius: 10px; font-size: 15px; }
+.button.sun { background: var(--sun); color: var(--on-light); }
+.button.sun:hover { background: var(--sun-hover); }
 
 /* Pita siklus: lebar tiap ruas sebanding dengan waktunya, garis tegak menandai saat ini. */
 .plan { position: relative; display: flex; gap: 3px; height: 40px; color: var(--ink); }
@@ -70,24 +66,56 @@ h1, h2, h3, p { margin: 0; }
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  background: var(--step);
+  background: var(--well);
   border-radius: 6px;
   transition: background-color 0.3s var(--ease);
 }
 .plan .seg span { font-weight: 500; }
-.plan .seg i { font-style: normal; font-weight: 400; color: var(--ink-3); }
-.plan .seg[data-light="green"] { background: var(--go); color: #fff; }
-.plan .seg[data-light="yellow"] { background: #f0c34a; color: #17211f; }
-.plan .seg[data-light="green"] i { color: #fff; }
-.plan .seg[data-light="yellow"] i { color: #17211f; }
-.plan .cursor { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); }
+.plan .seg i { font-style: normal; font-weight: 400; color: var(--ink-2); }
+.plan .seg:is([data-light="green"], [data-light="yellow"]), .plan .seg:is([data-light="green"], [data-light="yellow"]) i { color: var(--on-light); }
+/* Huruf gelap di atas warna terang tampak lebih tipis. */
+.plan .seg:is([data-light="green"], [data-light="yellow"]) span { font-weight: 600; }
+.plan .seg[data-light="green"] { background: var(--go); }
+.plan .seg[data-light="yellow"] { background: var(--sun); }
+.plan .cursor { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--well); }
 
 /* Ruas yang sempit memakai singkatan arah, lalu melepas selisihnya. */
 .plan .seg { container-type: inline-size; }
 @container (max-width: 124px) {
-  .plan .seg span { font-size: 0; }
-  .plan .seg span::before { content: attr(data-short); font-size: 14px; }
+  .plan:not(.stacked) .seg span { display: none; }
+  .plan:not(.stacked) .seg::before { content: attr(data-short); }
 }
 @container (max-width: 64px) {
   .plan .seg i { display: none; }
 }
+
+/* Nama arah di atas angkanya, untuk pita yang tinggi. */
+.plan.stacked { height: 56px; }
+.plan.stacked .seg { flex-wrap: wrap; align-content: center; gap: 0 4px; line-height: 1.35; }
+.plan.stacked .seg span, .plan.stacked .seg::before { flex-basis: 100%; text-align: center; font-size: 13px; }
+@container (max-width: 56px) {
+  .plan.stacked .seg span { display: none; }
+  .plan.stacked .seg::before { content: attr(data-short); }
+}
+
+/* Label arah yang menempel pada jalan di gambar 3D. */
+.arm-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--well);
+  border-radius: 8px;
+}
+.arm-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--stop); }
+.arm-label[data-light="green"]::before { background: var(--adaptive); }
+.arm-label[data-light="yellow"]::before { background: var(--sun); }

@@ -16,12 +16,14 @@ import { Fleet } from "./vehicles.ts";
 export type CameraPreset = "aerial" | "top" | "street";
 
 export interface StageOptions {
-  /** false: tanpa kontrol kamera dan label, jadi sentuhan tetap menggulir halaman. */
+  /** false: tanpa kontrol kamera, jadi sentuhan tetap menggulir halaman. */
   interactive: boolean;
   /** Kendaraan boleh berbelok. */
   turns?: boolean;
   /** Pengali jarak kamera bawaan. */
   zoom?: number;
+  /** Label arah yang titik tengahnya di kiri batas ini (px) disembunyikan, supaya tidak masuk ke belakang teks. */
+  labelsFrom?: () => number;
 }
 
 /** Sudut pengambilan gambar tetap. */
@@ -77,8 +79,8 @@ export class Stage {
   private controls: OrbitControls | null = null;
   private city = new City();
   private zoom: number;
+  private labelsFrom: () => number;
   private zone: Mesh;
-  private theme: ThemeId = "dusk";
   private fov = FOV;
   private shift: [number, number] = [0, 0];
   private hemi = new HemisphereLight();
@@ -99,7 +101,9 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, panes: HTMLElement[], options: StageOptions = { interactive: true }) {
     this.container = container;
     this.zoom = options.zoom ?? 1;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    this.labelsFrom = options.labelsFrom ?? (() => 0);
+    // alpha: sela di antara dua panel tidak digambar, jadi latar halaman yang tampak di sana.
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -157,10 +161,10 @@ export class Stage {
     marker.visible = false;
     group.add(fleet.group, signals.group, marker);
     this.scene.add(group);
-    const labels = (options.interactive ? ARMS : []).map((a) => {
+    const labels = ARMS.map(() => {
       const el = document.createElement("div");
       el.className = "arm-label";
-      el.dataset.arm = a.id;
+      el.hidden = true;
       pane.append(el);
       return el;
     });
@@ -174,7 +178,6 @@ export class Stage {
 
   setTheme(id: ThemeId): void {
     const t = THEMES[id];
-    this.theme = id;
     (this.scene.background as Color).set(t.sky);
     (this.scene.fog as Fog).color.set(t.sky);
     this.hemi.color.set(t.hemiSky);
@@ -215,33 +218,6 @@ export class Stage {
     this.fov = shot.fov;
     this.shift = shot.shift ?? [0, 0];
     this.dirty = true;
-  }
-
-  /** Mengambil satu gambar diam sisi pertama ke kanvas lain, lalu mengembalikan panggung seperti semula. */
-  snapshot(out: HTMLCanvasElement, shot: Shot, theme: ThemeId, t: number): void {
-    const s = this.sides[0]!;
-    if (s.rec === null) return;
-    const before = this.theme;
-    this.setTheme(theme);
-    s.fleet.update(s.rec, t);
-    s.signals.update(s.rec, t);
-    const cam = new PerspectiveCamera(shot.fov, out.width / out.height, 1, 700);
-    cam.position.set(...shot.pos);
-    cam.lookAt(...shot.target);
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(out.width, out.height, false);
-    this.renderer.setViewport(0, 0, out.width, out.height);
-    this.renderer.setScissor(0, 0, out.width, out.height);
-    this.renderer.shadowMap.needsUpdate = true;
-    this.renderer.render(this.scene, cam);
-    out.getContext("2d")!.drawImage(this.renderer.domElement, 0, 0);
-    this.setTheme(before);
-    this.renderer.setPixelRatio(this.ratio);
-    this.frames = 0;
-    // Jeda karena pengambilan gambar jangan dianggap perangkat lambat.
-    this.slow = { frames: 0, ms: 0 };
-    this.drew = false;
-    this.resize();
   }
 
   setFollowing(on: boolean): void {
@@ -352,6 +328,7 @@ export class Stage {
     if (this.frames++ % 2 === 0) this.renderer.shadowMap.needsUpdate = true;
     const H = this.container.clientHeight;
     const v = new Vector3();
+    const labelsFrom = this.labelsFrom();
 
     for (const s of this.sides) {
       const r = this.rectOf(s.pane);
@@ -385,17 +362,17 @@ export class Stage {
 
       if (s.rec === null || labelOf === undefined) continue;
       ARMS.forEach((a, i) => {
-        const el = s.labels[i];
-        if (el === undefined) return;
+        const el = s.labels[i]!;
         const [x, z] = armPoint(a, STOP + 13.5, ROAD_HALF + 4);
         v.set(x, 7, z).project(cam);
-        const visible = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.86;
+        const px = ((v.x + 1) / 2) * r.w;
+        const visible = v.z < 1 && Math.abs(v.x) < 0.92 && Math.abs(v.y) < 0.86 && px >= labelsFrom;
         el.hidden = !visible;
         if (!visible) return;
         const l = labelOf(s.rec!, a.id);
         if (el.textContent !== l.text) el.textContent = l.text;
         el.dataset.light = l.light;
-        el.style.transform = `translate(-50%, -50%) translate(${(((v.x + 1) / 2) * r.w).toFixed(1)}px, ${(((1 - v.y) / 2) * r.h).toFixed(1)}px)`;
+        el.style.transform = `translate(-50%, -50%) translate(${px.toFixed(1)}px, ${(((1 - v.y) / 2) * r.h).toFixed(1)}px)`;
       });
     }
     return true;

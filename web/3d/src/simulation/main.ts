@@ -69,14 +69,14 @@ function options(select: HTMLSelectElement, items: [string, string][], value: st
 options(ui.scenario, SCENARIOS.map((s) => [s.name, SCENARIO_LABEL[s.name] ?? s.name]), "shift");
 const specItems = DEFAULT_SPECS.map((s): [string, string] => [s.id, `${s.id} ${s.label}`]);
 options(ui.specs[0], specItems, "B0b");
-options(ui.specs[1], specItems, "A2");
-options($<HTMLSelectElement>("light"), Object.entries(THEMES).map(([id, t]) => [id, t.label]), "dusk");
+options(ui.specs[1], specItems, "A10");
+options($<HTMLSelectElement>("light"), Object.entries(THEMES).map(([id, t]) => [id, t.label]), "day");
 
 let stage: Stage | null = null;
 try {
-  const panes = [...stageEl.querySelectorAll<HTMLElement>(".pane")] as [HTMLElement, HTMLElement];
-  stage = new Stage($<HTMLCanvasElement>("scene"), stageEl, panes);
-  stage.setTheme("dusk");
+  const views = [...stageEl.querySelectorAll<HTMLElement>(".view")];
+  stage = new Stage($<HTMLCanvasElement>("scene"), stageEl, views);
+  stage.setTheme("day");
 } catch (err) {
   console.error(err);
 }

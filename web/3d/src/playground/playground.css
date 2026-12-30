@@ -1,4 +1,5 @@
-.bar nav { display: flex; align-items: center; gap: 8px 20px; margin-left: auto; }
+.bar .look { margin-left: auto; }
+.bar nav { display: flex; align-items: center; gap: 8px 20px; }
 .bar nav a { color: var(--ink-2); text-decoration: none; }
 .bar nav a:hover { color: var(--ink); }
 
@@ -14,7 +15,7 @@
   padding: 10px 16px;
   font-weight: 600;
   background: var(--sun);
-  color: #17211f;
+  color: var(--on-light);
   border-radius: 10px;
   pointer-events: none;
 }
@@ -26,8 +27,8 @@
 .tool .group button { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .tool svg { width: 26px; height: 14px; fill: currentColor; }
 .arms { display: flex; flex-wrap: wrap; gap: 6px; }
-.arms button { min-height: 44px; padding: 4px 16px; font-weight: 600; background: var(--sun); color: #17211f; border-color: transparent; border-radius: 10px; }
-.arms button:hover { background: #fadd95; border-color: transparent; }
+.arms button { min-height: 44px; padding: 4px 16px; background: var(--sun); color: var(--on-light); border-radius: 10px; }
+.arms button:hover, .actions .play:hover { background: var(--sun-hover); }
 .arms button:active { transform: scale(0.97); }
 .tool select { min-height: 44px; border-radius: 10px; }
 .run { margin-left: auto; }
@@ -43,13 +44,23 @@
 .cycle-length { margin-top: 16px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .actions { display: flex; gap: 8px; margin: 16px 0 28px; }
 .actions button { min-height: 44px; border-radius: 10px; }
+.actions .play { background: var(--sun); color: var(--on-light); }
 
-@media (max-width: 1100px) {
+/* Tetap satu baris sampai layar laptop kecil, lalu pindah menjadi dua baris. */
+@media (max-width: 1340px) {
+  .tools { column-gap: 14px; }
+  .tool svg { display: none; }
+}
+@media (max-width: 1240px) {
+  .tools { column-gap: 10px; }
+  .arms button { padding: 4px 12px; }
+}
+@media (max-width: 1170px) {
   .run { margin-left: 0; }
+  .tool.end { margin-left: auto; }
 }
 @media (max-width: 760px) {
-  .bar nav a { display: none; }
-  .look select { display: none; }
+  .bar nav a, .bar nav .wide, .look select { display: none; }
   .toast { bottom: 40px; }
   .verdict { font-size: 14px; }
   .verdict small { display: none; }
@@ -60,10 +71,9 @@
   .tool:nth-child(3) { order: -1; }
   .tool .group { width: 100%; }
   .tool .group button { flex: 1 1 auto; justify-content: center; padding: 3px 8px; min-height: 32px; font-size: 13px; }
-  .tool svg { display: none; }
   .arms { display: grid; grid-template-columns: repeat(4, 1fr); }
   .arms button { min-height: 44px; padding: 4px; }
   .tool select { width: 100%; min-height: 40px; padding: 4px 8px; }
-  .tool.end { grid-column: 1 / -1; }
+  .tool.end { grid-column: 1 / -1; margin-left: 0; }
   .end button { flex: 1; min-height: 40px; }
 }
