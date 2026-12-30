@@ -60,15 +60,15 @@ Keenam skenario didefinisikan di [`simulator/src/scenarios.ts`](../../simulator/
 
 Akibatnya pada `surge`, kandidat yang jatuh di menit 20 sampai 30 untuk arah `N` lebih sering diterima. Pada skenario konstan, semua kandidat diterima dengan peluang yang sama.
 
-**2. Menyusun rencana Webster.** `buildSetup` di [`simulator/src/setup.ts`](../../simulator/src/setup.ts#L46) mengirim `meanEkvPerHour` ke `websterPlan`. Jadi skenario juga menentukan **siklus** dan **hijau baseline** yang dipakai oleh `B0b`, oleh `B0a` (siklus yang sama), dan oleh engine (sebagai `baseGreenMs` dan rencana fallback). Inilah sebabnya siklus berbeda per skenario: 157 s pada `normal`, 126 s pada `uneven`, 180 s (dibatasi) pada `heavy`, `surge`, dan `shift`.
+**2. Menyusun rencana Webster.** `buildSetup` di [`simulator/src/setup.ts`](../../simulator/src/setup.ts#L58) mengirim `meanEkvPerHour` ke `websterPlan`. Jadi skenario juga menentukan **siklus** dan **hijau baseline** yang dipakai oleh `B0b`, oleh `B0a` (siklus yang sama), dan oleh engine (sebagai `baseGreenMs` dan rencana fallback). Inilah sebabnya siklus berbeda per skenario: 157 s pada `normal`, 126 s pada `uneven`, 180 s (dibatasi) pada `heavy`, `surge`, dan `shift`.
 
 Catatan: Webster hanya melihat **rata-rata**. Pada `shift`, rata-rata dua setengah jam membuat rencana Webster tidak cocok dengan setengah jam mana pun. Pada skenario konstan, rata-rata sama dengan laju sebenarnya.
 
-## 9.3 Kontroler adaptif (A1, A2, A3, A7, A8)
+## 9.3 Kontroler adaptif (A1, A2, A3, A7 sampai A10)
 
 ### Definisinya hanya beberapa baris
 
-Semua kontroler didefinisikan sebagai data di `DEFAULT_SPECS`, [`simulator/src/experiment.ts`](../../simulator/src/experiment.ts#L20):
+Semua kontroler didefinisikan sebagai data di `DEFAULT_SPECS`, [`simulator/src/experiment.ts`](../../simulator/src/experiment.ts#L24):
 
 ```ts
 { id: "A1", kind: "engine", setupOptions: { demandModel: "queueOnly" } },
@@ -76,11 +76,15 @@ Semua kontroler didefinisikan sebagai data di `DEFAULT_SPECS`, [`simulator/src/e
 { id: "A3", kind: "engine", setupOptions: { demandModel: "queueArrivalV2", rhoMax: 0.9 } },
 { id: "A7", kind: "engine", setupOptions: { uniformWeights: true } },
 { id: "A8", kind: "engine", setupOptions: { allocationRule: "excessOverMinimum" } },
+{ id: "A9", kind: "engine", setupOptions: { fairness: RECOMMENDED.fairness } },
+{ id: "A10", kind: "engine", setupOptions: RECOMMENDED },
 ```
 
-Kelima varian memakai **kode engine yang sama**. Yang berbeda hanyalah `setupOptions`, yang oleh `buildSetup` diterjemahkan menjadi isi `Config`. Engine lalu bercabang menurut isi `Config` itu.
+`RECOMMENDED` di `setup.ts` berisi model `queueArrivalV2`, `rhoMax` 0,9, dan `minGreenFraction` 0,25. Halaman 3D memakai nilai yang sama.
 
-`makeController` ([baris 83](../../simulator/src/experiment.ts#L83)) membuat `EngineController` untuk semua varian `kind: "engine"`. `EngineController` memanggil `step()` engine tiap detik ([`controllers.ts`, baris 96](../../simulator/src/controllers.ts#L96)).
+Ketujuh varian memakai **kode engine yang sama**. Yang berbeda hanyalah `setupOptions`, yang oleh `buildSetup` diterjemahkan menjadi isi `Config`. Engine lalu bercabang menurut isi `Config` itu.
+
+`makeController` ([baris 93](../../simulator/src/experiment.ts#L93)) membuat `EngineController` untuk semua varian `kind: "engine"`. `EngineController` memanggil `step()` engine tiap detik ([`controllers.ts`, baris 102](../../simulator/src/controllers.ts#L102)).
 
 ### Dari `setupOptions` ke `Config`
 
@@ -88,10 +92,11 @@ Di [`simulator/src/setup.ts`](../../simulator/src/setup.ts):
 
 | Opsi | Baris | Menjadi di `Config` | Nilai bila tidak diisi |
 |---|---|---|---|
-| `demandModel` | [96](../../simulator/src/setup.ts#L96) | `demand.model` | `"queueArrivalV1"` |
-| `rhoMax` | [97](../../simulator/src/setup.ts#L97) | `demand.rhoMax` | tidak ada |
-| `allocationRule` | [98](../../simulator/src/setup.ts#L98) | `demand.allocationRule` | `"proportionalToNeed"` |
-| `uniformWeights` | [71](../../simulator/src/setup.ts#L71) | `classes[].weight` semuanya 1 | bobot sebenarnya (motor 0,3, mobil 1, berat 1,3) |
+| `demandModel` | [101](../../simulator/src/setup.ts#L101) | `demand.model` | `"queueArrivalV1"` |
+| `rhoMax` | [102](../../simulator/src/setup.ts#L102) | `demand.rhoMax` | tidak ada |
+| `allocationRule` | [103](../../simulator/src/setup.ts#L103) | `demand.allocationRule` | `"proportionalToNeed"` |
+| `fairness` | [108](../../simulator/src/setup.ts#L108) | `fairness` | `κ` 1,5 dan `minGreenFraction` 0,5 |
+| `uniformWeights` | [76](../../simulator/src/setup.ts#L76) | `classes[].weight` semuanya 1 | bobot sebenarnya (motor 0,3, mobil 1, berat 1,3) |
 
 Karena nilai bawaannya, **A7 dan A8 sama dengan A2** kecuali pada satu hal yang mereka ubah.
 
@@ -114,20 +119,22 @@ Untuk satu fase dengan antrean 10 ekv, `λ̂` = 0,2 ekv/s, waktu menuju hijau 30
 | Varian | Kebutuhan hijau |
 |---|---|
 | A1 | 2 + 2×10 = **22 s** |
-| A2, A7, A8 | 2 + 2×(10 + 0,2×30) = **34 s** |
-| A3 | 2 + 2×16 / (1 − 0,4) = **55,3 s** |
+| A2, A7, A8, A9 | 2 + 2×(10 + 0,2×30) = **34 s** |
+| A3, A10 | 2 + 2×16 / (1 − 0,4) = **55,3 s** |
 
 Lalu untuk kebutuhan empat fase 33; 19,4; 7,8; 5,2 s dengan anggaran 100 s, A2 membagi **45, 32, 13, 10** sedangkan A8 membagi **45, 35, 10, 10**.
 
 ### Yang **tidak** berbeda antar varian
 
 - **Siklus dan hijau baseline.** `buildSetup` menghitung Webster dari skenario dan parameter lalu lintas saja, jadi semua varian (termasuk B0a dan B0b) memakai siklus yang sama.
-- **Batas keadilan, hijau minimum, ambang kepadatan, kualitas data.** Semua varian memakai nilai bawaan yang sama ([baris 103](../../simulator/src/setup.ts#L103) untuk keadilan).
+- **Hijau minimum, ambang kepadatan, kualitas data.** Semua varian memakai nilai bawaan yang sama. Batas keadilan juga sama, kecuali pada A9 dan A10 ([baris 108](../../simulator/src/setup.ts#L108) untuk keadilan).
 - **Lalu lintas.** Ditentukan oleh skenario dan seed, bukan oleh kontroler.
 
 ### Sisi kiri (B0a dan B0b) sebagai perbandingan
 
-`makeController` membuat `FixedController` dengan hijau tetap: `setup.equalGreensMs` untuk `B0a`, `setup.websterGreensMs` untuk `B0b` ([`experiment.ts`, baris 84 sampai 85](../../simulator/src/experiment.ts#L84)). `FixedController.onTick` ([`controllers.ts`, baris 73](../../simulator/src/controllers.ts#L73)) hanya memakai `observation.timeMs` sebagai stempel waktu rencana. Isi antrean dan kedatangan tidak dibaca, dan engine tidak dipanggil.
+`makeController` membuat `FixedController` dengan hijau tetap: `setup.equalGreensMs` untuk `B0a`, `setup.websterGreensMs` untuk `B0b` ([`experiment.ts`, baris 94 sampai 95](../../simulator/src/experiment.ts#L94)). `FixedController.onTick` ([`controllers.ts`, baris 73](../../simulator/src/controllers.ts#L73)) hanya memakai `observation.timeMs` sebagai stempel waktu rencana. Isi antrean dan kedatangan tidak dibaca, dan engine tidak dipanggil.
+
+`B0d` dan `B0e` memakai `ScheduledController` dengan `setup.scheduleGreensMs`: satu rencana Webster untuk tiap setengah jam, pada siklus yang sama. Yang dibaca hanya jamnya. `lagMs` menunda pergantian jadwal, 10 menit pada `B0e`.
 
 ## 9.4 Persepsi
 
@@ -157,7 +164,7 @@ Setiap detik, `observe` di [`simulator/src/perception.ts`](../../simulator/src/p
 ### Dampaknya di engine
 
 - **Kendaraan terlewat dan salah kelas** membuat antrean dan kedatangan yang dilihat engine **lebih kecil** dari kenyataan, sehingga kebutuhan hijau lebih kecil.
-- **`valid: false`** membuat kelompok itu tidak valid di `ingest` ([`engine/ts/src/state.ts`, baris 66 sampai 70](../../engine/ts/src/state.ts#L66)). Fallback lalu aktif, dan siklus berikutnya memakai rencana baseline ([`step.ts`, baris 138](../../engine/ts/src/step.ts#L138)) sampai data valid terus-menerus selama 10 s.
+- **`valid: false`** membuat kelompok itu tidak valid di `ingest` ([`engine/ts/src/state.ts`, baris 74 sampai 78](../../engine/ts/src/state.ts#L74)). Fallback lalu aktif, dan siklus berikutnya memakai rencana baseline ([`step.ts`, baris 161](../../engine/ts/src/step.ts#L161)) sampai data valid terus-menerus selama 10 s.
 - Derau yang berubah tiap detik juga bisa memicu pemeriksaan **lonjakan** (selisih antrean lebih dari 25 ekv), dengan akibat yang sama.
 
 ### Mengapa hanya sisi kanan terpengaruh
@@ -166,7 +173,7 @@ Kedua sisi memang membuat observasi berderau, tetapi `FixedController` mengabaik
 
 ### Pada eksperimen
 
-`runExperiment` menerima opsi `perception`, tetapi [`run-experiment.ts`](../../simulator/scripts/run-experiment.ts#L36) tidak mengisinya, jadi seluruh laporan memakai persepsi sempurna.
+`runExperiment` menerima opsi `perception`, tetapi [`run-experiment.ts`](../../simulator/scripts/run-experiment.ts#L37) tidak mengisinya, jadi seluruh laporan memakai persepsi sempurna.
 
 ## 9.5 Seed
 
@@ -192,7 +199,7 @@ Aliran terpisah per arah juga berarti mengubah laju satu arah tidak mengacak ula
 | Tempat | Kode |
 |---|---|
 | Tampilan 2D | Kotak Seed, `Number(el.seed.value) \|\| 1` ([`main.ts`, baris 122](../../web/2d/src/main.ts#L122)) |
-| Eksperimen | Seed 1 sampai N, `Array.from({ length: seedCount }, (_, i) => i + 1)` ([`run-experiment.ts`, baris 32](../../simulator/scripts/run-experiment.ts#L32)) |
+| Eksperimen | N seed mulai dari `--first-seed` (bawaan 1), `Array.from({ length: seedCount }, (_, i) => firstSeed + i)` ([`run-experiment.ts`, baris 33](../../simulator/scripts/run-experiment.ts#L33)) |
 
 ### Yang tidak diubah seed
 
@@ -208,6 +215,8 @@ Fungsi laju skenario, `Config`, siklus dan hijau Webster, serta logika engine. S
 | A3 | `Config.demand.model = "queueArrivalV2"`, `rhoMax = 0,9` → cabang V2 di `requiredGreenMs` |
 | A7 | `Config.classes[].weight = 1` → `toEkv` |
 | A8 | `Config.demand.allocationRule = "excessOverMinimum"` → `allocateExcess` di `allocateGreens` |
+| A9 | `Config.fairness.minGreenFraction = 0,25` → batas bawah hijau di `bounds.ts` |
+| A10 | Gabungan A3 dan A9 |
 | Persepsi berderau | `PerceptionOptions` → isi `Observation` yang diterima engine, termasuk `valid: false` yang memicu fallback |
 | Seed | Aliran acak `generateVehicles` (kendaraan) dan `PerceptionEmulator` (derau) |
 

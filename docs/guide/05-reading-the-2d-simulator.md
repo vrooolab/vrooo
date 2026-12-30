@@ -46,8 +46,8 @@ Dua hal yang perlu diketahui:
 | Kontrol | Pilihan | Arti |
 |---|---|---|
 | **Skenario** | `normal`, `heavy`, `uneven`, `surge`, `fluctuating`, `shift` | Pola arus lalu lintas (lihat 5.9 dan [06](06-experiments-and-results.md)) |
-| **Kiri (pembanding)** | `B0a` sama rata, `B0b` Webster | Lampu fixed-time yang menjadi pembanding |
-| **Kanan (adaptif)** | `A1`, `A2`, `A3`, `A7`, `A8` | Varian engine: A1 hanya antrean, A2 antrean + kedatangan (bawaan), A3 model V2, A7 tanpa bobot kelas, A8 aturan alokasi lama |
+| **Kiri (pembanding)** | `B0a` sama rata, `B0b` Webster, `B0d` Webster dua jadwal, `B0e` dua jadwal telat 10 menit | Lampu fixed-time yang menjadi pembanding |
+| **Kanan (adaptif)** | `A1`, `A2`, `A3`, `A7` sampai `A10` | Varian engine: A1 hanya antrean, A2 antrean + kedatangan (bawaan), A3 model V2, A7 tanpa bobot kelas, A8 aturan alokasi lama, A9 dan A10 hijau minimum 25 persen (A10 disarankan) |
 | **Persepsi** | Sempurna, Berderau | Berderau: 15 persen kendaraan tidak terdeteksi, 30 persen kendaraan berat terbaca sebagai mobil, 2 persen peluang sebuah arah melapor tidak valid tiap detik. Hanya memengaruhi sisi **kanan** (kontroler fixed tidak memakai persepsi) |
 | **Seed** | Bilangan 1 sampai 9999 | Mengganti lalu lintas acak. Seed yang sama menghasilkan lalu lintas yang sama persis |
 | **Kecepatan** | 1×, 4×, 10×, 30×, 60×, 120× | Berapa kali lebih cepat dari waktu nyata |

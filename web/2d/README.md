@@ -19,7 +19,7 @@ Halaman memuat modul ES, jadi tidak dapat dibuka langsung dari `file://`.
 
 ## Cara memakai
 
-- Pilih **skenario**, pembanding kiri (B0a atau B0b), engine kanan (A1, A2, A3, A7, A8), **persepsi** (sempurna atau berderau), **seed**, dan **kecepatan**. Mengubah pilihan memulai ulang simulasi dari kosong.
+- Pilih **skenario**, pembanding kiri (B0a, B0b, B0d, B0e), engine kanan (A1, A2, A3, A7 sampai A10), **persepsi** (sempurna atau berderau), **seed**, dan **kecepatan**. Mengubah pilihan memulai ulang simulasi dari kosong.
 - Spasi menjeda dan melanjutkan.
 - Lampu di dekat garis berhenti: hijau, kuning, merah. Batang di bawah gambar adalah rencana hijau siklus ini, dan angka kecil adalah selisih terhadap rencana Webster. Garis vertikal adalah posisi dalam siklus.
 - Kalimat di atas grafik membandingkan kanan terhadap kiri. Itu **satu proses acak**: ganti seed, atau baca hasil 10 seed di [`research/results`](../../research/results/baseline-vs-adaptive.md).

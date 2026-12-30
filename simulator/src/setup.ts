@@ -20,12 +20,19 @@ export interface SetupOptions {
   fairness?: { kappa: number; minGreenFraction?: number };
   arrival?: { windowMs: number; tauMs: number };
   queueMedianWindowMs?: number;
+  /** Bila diisi, `scheduleGreensMs` memuat satu rencana Webster untuk tiap periode sepanjang ini. */
+  schedulePeriodMs?: number;
 }
+
+/** Parameter engine yang disarankan menurut research/results, dipakai halaman web. */
+export const RECOMMENDED: Partial<SetupOptions> = { demandModel: "queueArrivalV2", rhoMax: 0.9, fairness: { kappa: 1.5, minGreenFraction: 0.25 } };
 
 export interface Setup {
   /** Config engine. Rencana baseline di dalamnya adalah rencana Webster (juga rencana fallback). */
   engineConfig: Config;
   websterGreensMs: number[];
+  /** Rencana Webster per periode pada siklus yang sama. Kosong bila schedulePeriodMs tidak diisi. */
+  scheduleGreensMs: number[][];
   equalGreensMs: number[];
   webster: WebsterResult;
 }
@@ -43,24 +50,22 @@ export function buildSetup(scenario: Scenario, opts: SetupOptions): Setup {
   const car = t.classes.find((c) => c.id === "car")!;
   const satPerHour = 3_600_000 / car.headwayMs;
 
-  const webster = websterPlan(
-    scenario.groups.map((g) => ({
-      criticalEkvPerHour: scenario.meanEkvPerHour[g]!,
-      saturationEkvPerHour: satPerHour,
-      yellowMs: t.yellowMs,
-      allRedMs: t.allRedMs,
-    })),
-    {
-      startLostMs: t.startLostMs,
-      extensionMs: t.extensionMs,
-      quantumMs: q,
-      minGreenMs,
-      minCycleMs: opts.minCycleMs ?? 40000,
-      maxCycleMs: opts.maxCycleMs ?? 180000,
-    },
-  );
+  const websterAt = (ekvPerHour: (g: string) => number, minCycleMs: number, maxCycleMs: number) =>
+    websterPlan(
+      scenario.groups.map((g) => ({ criticalEkvPerHour: ekvPerHour(g), saturationEkvPerHour: satPerHour, yellowMs: t.yellowMs, allRedMs: t.allRedMs })),
+      { startLostMs: t.startLostMs, extensionMs: t.extensionMs, quantumMs: q, minGreenMs, minCycleMs, maxCycleMs },
+    );
+  const webster = websterAt((g) => scenario.meanEkvPerHour[g]!, opts.minCycleMs ?? 40000, opts.maxCycleMs ?? 180000);
 
   const cycleMs = webster.cycleMs;
+  const scheduleGreensMs: number[][] = [];
+  const period = opts.schedulePeriodMs;
+  if (period !== undefined) {
+    for (let from = 0; from < scenario.durationMs; from += period) {
+      const to = Math.min(from + period, scenario.durationMs);
+      scheduleGreensMs.push(websterAt((g) => meanRate(scenario, g, from, to), cycleMs, cycleMs).greensMs);
+    }
+  }
   const total = cycleMs - n * (t.yellowMs + t.allRedMs);
   const maxGreenMs = Math.floor((total - (n - 1) * minGreenMs) / q) * q;
   const equal = equalGreens(n, total, { minGreenMs, quantumMs: q });
@@ -105,5 +110,16 @@ export function buildSetup(scenario: Scenario, opts: SetupOptions): Setup {
     dataQuality: { staleAfterMs: 3000, recoverMs: 10000, maxQueueJumpEkv: 25 },
   };
 
-  return { engineConfig, websterGreensMs: webster.greensMs, equalGreensMs: equal, webster };
+  return { engineConfig, websterGreensMs: webster.greensMs, scheduleGreensMs, equalGreensMs: equal, webster };
+}
+
+/** Rata-rata arus satu arah pada [fromMs, toMs), dicuplik tiap detik. */
+function meanRate(scenario: Scenario, groupId: string, fromMs: number, toMs: number): number {
+  let sum = 0;
+  let n = 0;
+  for (let t = fromMs; t < toMs; t += 1000) {
+    sum += scenario.rateEkvPerHour(groupId, t);
+    n++;
+  }
+  return sum / n;
 }

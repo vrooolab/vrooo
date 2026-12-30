@@ -1,9 +1,9 @@
-import { EngineController, FixedController } from "./controllers.ts";
+import { EngineController, FixedController, ScheduledController } from "./controllers.ts";
 import type { Controller } from "./controllers.ts";
 import type { RunMetrics } from "./metrics.ts";
 import type { PerceptionOptions } from "./perception.ts";
 import { runSimulation } from "./sim.ts";
-import { buildSetup } from "./setup.ts";
+import { buildSetup, RECOMMENDED } from "./setup.ts";
 import type { SetupOptions } from "./setup.ts";
 import { ci95, mean, summarize } from "./stats.ts";
 import type { Summary } from "./stats.ts";
@@ -12,19 +12,27 @@ import type { Scenario, TrafficParams } from "./types.ts";
 export interface ControllerSpec {
   id: string;
   label: string;
-  kind: "fixed-equal" | "fixed-webster" | "engine";
+  kind: "fixed-equal" | "fixed-webster" | "fixed-schedule" | "engine";
   setupOptions?: Partial<SetupOptions>;
+  /** Keterlambatan pergantian jadwal pada fixed-schedule. */
+  lagMs?: number;
 }
+
+const HALF_HOUR_MS = 1_800_000;
 
 /** Konfigurasi pembanding dan ablation (ODV 9.4). */
 export const DEFAULT_SPECS: ControllerSpec[] = [
   { id: "B0a", label: "Fixed, hijau sama rata", kind: "fixed-equal" },
   { id: "B0b", label: "Fixed, Webster", kind: "fixed-webster" },
+  { id: "B0d", label: "Fixed, Webster dua jadwal", kind: "fixed-schedule", setupOptions: { schedulePeriodMs: HALF_HOUR_MS } },
+  { id: "B0e", label: "Fixed, dua jadwal telat 10 menit", kind: "fixed-schedule", setupOptions: { schedulePeriodMs: HALF_HOUR_MS }, lagMs: 600_000 },
   { id: "A1", label: "Engine, hanya antrean", kind: "engine", setupOptions: { demandModel: "queueOnly" } },
   { id: "A2", label: "Engine, antrean + kedatangan (V1)", kind: "engine", setupOptions: { demandModel: "queueArrivalV1" } },
   { id: "A3", label: "Engine, V2 (dengan utilisasi)", kind: "engine", setupOptions: { demandModel: "queueArrivalV2", rhoMax: 0.9 } },
   { id: "A7", label: "A2 tanpa bobot kelas", kind: "engine", setupOptions: { uniformWeights: true } },
   { id: "A8", label: "A2 aturan excessOverMinimum", kind: "engine", setupOptions: { allocationRule: "excessOverMinimum" } },
+  { id: "A9", label: "Engine V1, hijau minimum 25 persen", kind: "engine", setupOptions: { fairness: RECOMMENDED.fairness! } },
+  { id: "A10", label: "Engine V2, hijau minimum 25 persen", kind: "engine", setupOptions: RECOMMENDED },
 ];
 
 export interface ExperimentOptions {
@@ -69,6 +77,8 @@ export interface CellResult {
   summaries: MetricSummaries;
   /** Perbandingan berpasangan terhadap B0b (per seed). Null untuk B0b sendiri. */
   versusB0b: Paired | null;
+  /** Sama, terhadap B0d. Null bila B0d tidak dijalankan. */
+  versusB0d: Paired | null;
   /** Rata-rata tunggu per seed (detik), untuk analisis lanjutan. */
   meanWaitPerSeedS: number[];
 }
@@ -83,11 +93,23 @@ export interface ExperimentResult {
 export function makeController(spec: ControllerSpec, setup: ReturnType<typeof buildSetup>): Controller {
   if (spec.kind === "fixed-equal") return new FixedController(spec.id, setup.engineConfig, setup.equalGreensMs);
   if (spec.kind === "fixed-webster") return new FixedController(spec.id, setup.engineConfig, setup.websterGreensMs);
+  if (spec.kind === "fixed-schedule") {
+    return new ScheduledController(spec.id, setup.engineConfig, setup.scheduleGreensMs, spec.setupOptions!.schedulePeriodMs!, spec.lagMs ?? 0);
+  }
   return new EngineController(spec.id, setup.engineConfig);
 }
 
 function pick(runs: RunMetrics[], f: (r: RunMetrics) => number): Summary {
   return summarize(runs.map(f));
+}
+
+/** Selisih rata-rata tunggu per seed terhadap pembanding. */
+function paired(runs: RunMetrics[], base: RunMetrics[]): Paired {
+  const diffs = runs.map((r, i) => (r.overall.meanWaitMs - base[i]!.overall.meanWaitMs) / 1000);
+  const m = mean(diffs);
+  const half = ci95(diffs);
+  const baseMean = mean(base.map((r) => r.overall.meanWaitMs / 1000));
+  return { meanDiffS: m, ci95S: half, relativeChange: baseMean > 0 ? m / baseMean : 0, significant: runs.length > 1 && Math.abs(m) > half };
 }
 
 /** Menjalankan seluruh kombinasi skenario, kontroler, dan seed. Demand identik antar kontroler pada seed yang sama. */
@@ -122,22 +144,18 @@ export function runExperiment(o: ExperimentOptions): ExperimentResult {
       runsBySpec.set(spec.id, runs);
     }
 
-    const base = runsBySpec.get("B0b");
+    const versus = (id: string, runs: RunMetrics[], baseId: string) => {
+      const base = runsBySpec.get(baseId);
+      return base === undefined || id === baseId ? null : paired(runs, base);
+    };
     for (const spec of o.specs) {
       const runs = runsBySpec.get(spec.id)!;
-      let versus: Paired | null = null;
-      if (base !== undefined && spec.id !== "B0b") {
-        const diffs = runs.map((r, i) => (r.overall.meanWaitMs - base[i]!.overall.meanWaitMs) / 1000);
-        const m = mean(diffs);
-        const half = ci95(diffs);
-        const baseMean = mean(base.map((r) => r.overall.meanWaitMs / 1000));
-        versus = { meanDiffS: m, ci95S: half, relativeChange: baseMean > 0 ? m / baseMean : 0, significant: runs.length > 1 && Math.abs(m) > half };
-      }
       cells.push({
         scenario: scenario.name,
         controller: spec.id,
         label: spec.label,
-        versusB0b: versus,
+        versusB0b: versus(spec.id, runs, "B0b"),
+        versusB0d: versus(spec.id, runs, "B0d"),
         meanWaitPerSeedS: runs.map((r) => r.overall.meanWaitMs / 1000),
         summaries: {
           meanWaitS: pick(runs, (r) => r.overall.meanWaitMs / 1000),
@@ -163,6 +181,13 @@ export function runExperiment(o: ExperimentOptions): ExperimentResult {
 const f1 = (x: number) => x.toFixed(1);
 const f2 = (x: number) => x.toFixed(2);
 
+function changeCell(p: Paired | null): string {
+  if (p === null) return "acuan";
+  // Rencana yang kebetulan sama persis dengan acuan.
+  if (p.meanDiffS === 0 && p.ci95S === 0) return "sama";
+  return `${p.relativeChange > 0 ? "+" : ""}${(p.relativeChange * 100).toFixed(1)}%${p.significant ? "" : " (tidak signifikan)"}`;
+}
+
 /** Laporan markdown dari hasil eksperimen. */
 export function renderReport(title: string, intro: string[], result: ExperimentResult, scenarios: Scenario[]): string {
   const lines: string[] = [`# ${title}`, "", ...intro, ""];
@@ -177,17 +202,14 @@ export function renderReport(title: string, intro: string[], result: ExperimentR
         "",
       );
     }
-    lines.push("| Kontroler | Tunggu rata-rata (s) | vs B0b | P95 (s) | Maks (s) | Henti/kend | Lewat/jam | Selisih tunggu antar arah (s) | Jain | Merah maks (s) | Belum terlayani |");
-    lines.push("|---|---|---|---|---|---|---|---|---|---|---|");
-    for (const c of result.cells.filter((x) => x.scenario === sc.name)) {
+    const cells = result.cells.filter((x) => x.scenario === sc.name);
+    const scheduled = cells.some((c) => c.versusB0d !== null);
+    lines.push(`| Kontroler | Tunggu rata-rata (s) | vs B0b |${scheduled ? " vs B0d |" : ""} P95 (s) | Maks (s) | Henti/kend | Lewat/jam | Selisih tunggu antar arah (s) | Jain | Merah maks (s) | Belum terlayani |`);
+    lines.push(`|---|---|---|---|---|---|---|---|---|---|---|${scheduled ? "---|" : ""}`);
+    for (const c of cells) {
       const s = c.summaries;
-      let vs = "acuan";
-      if (c.versusB0b !== null) {
-        const pct = (c.versusB0b.relativeChange * 100).toFixed(1);
-        vs = `${c.versusB0b.relativeChange > 0 ? "+" : ""}${pct}%${c.versusB0b.significant ? "" : " (tidak signifikan)"}`;
-      }
       lines.push(
-        `| ${c.controller} ${c.label} | ${f1(s.meanWaitS.mean)} ± ${f1(s.meanWaitS.ci95)} | ${vs} | ${f1(s.p95WaitS.mean)} | ${f1(s.maxWaitS.mean)} | ${f2(s.stopsPerVehicle.mean)} | ${s.throughputPerHour.mean.toFixed(0)} | ${f1(s.deltaWaitS.mean)} | ${f2(s.jain.mean)} | ${f1(s.maxRedS.mean)} | ${f1(s.unserved.mean)} |`,
+        `| ${c.controller} ${c.label} | ${f1(s.meanWaitS.mean)} ± ${f1(s.meanWaitS.ci95)} | ${changeCell(c.versusB0b)} |${scheduled ? ` ${changeCell(c.versusB0d)} |` : ""} ${f1(s.p95WaitS.mean)} | ${f1(s.maxWaitS.mean)} | ${f2(s.stopsPerVehicle.mean)} | ${s.throughputPerHour.mean.toFixed(0)} | ${f1(s.deltaWaitS.mean)} | ${f2(s.jain.mean)} | ${f1(s.maxRedS.mean)} | ${f1(s.unserved.mean)} |`,
       );
     }
     lines.push("");
