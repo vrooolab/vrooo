@@ -173,6 +173,8 @@ choice("views", (v) => {
   stageEl.dataset.view = v;
   stage?.resize();
 });
+const lookEl = stageEl.querySelector<HTMLElement>(".look")!;
+for (const type of ["pointerdown", "wheel"]) lookEl.addEventListener(type, (e) => e.stopPropagation());
 
 // ---- Jalannya waktu ----
 $("flow").addEventListener("change", applyFlow);

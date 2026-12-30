@@ -3,26 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1a4fb5">
+  <meta name="theme-color" content="#121518">
   <title>VROOO: playground</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
   <header class="bar">
     <h1><a href="../" aria-label="VROOO, ke halaman depan"><img src="/logo.png" alt="" width="92" height="25"></a></h1>
-    <div class="look">
-      <div class="group" role="group" aria-label="Simpang yang tampil" id="views">
-        <button type="button" data-value="left">Tetap</button><button type="button" data-value="both" aria-pressed="true">Keduanya</button><button type="button" data-value="right">Adaptif</button>
-      </div>
-      <label class="sr" for="camera">Sudut kamera</label>
-      <select id="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
-      <label class="sr" for="light">Waktu hari</label>
-      <select id="light"></select>
-    </div>
-    <nav aria-label="Playground">
-      <button type="button" id="greens-open" class="quiet">Atur<span class="wide"> lampu tetap</span></button>
-      <a href="../simulation/">Simulasi satu jam</a>
+    <nav class="pages" aria-label="Pindah halaman">
+      <a href="../">Beranda</a>
+      <a href="../simulation/">Simulasi 1 jam</a>
     </nav>
+    <button type="button" id="greens-open" class="quiet bar-end">Atur<span class="wide"> lampu tetap</span></button>
   </header>
 
   <main id="stage" class="stage" data-view="both">
@@ -35,6 +27,17 @@
       <div class="sign"><div><h2 class="key key-1" id="name-1">Lampu adaptif</h2><p class="spec">Mengikuti antrean</p><p class="stat" id="stat-1"></p></div></div>
       <div class="view"><div class="plan" id="plan-1"></div></div>
     </section>
+
+    <div class="look">
+      <div class="group" role="group" aria-label="Simpang yang tampil" id="views">
+        <button type="button" data-value="left">Tetap</button><button type="button" data-value="both" aria-pressed="true">Keduanya</button><button type="button" data-value="right">Adaptif</button>
+      </div>
+      <label class="sr" for="camera">Sudut kamera</label>
+      <select id="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
+      <label class="sr" for="light">Waktu hari</label>
+      <select id="light"></select>
+    </div>
+
     <p class="status" id="failed" hidden>Browser ini tidak bisa menampilkan 3D (WebGL 2). Tombol arah dan angka di bawah tetap berjalan.</p>
     <p class="toast" id="toast" role="status" hidden></p>
   </main>

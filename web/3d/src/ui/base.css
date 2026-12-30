@@ -1,29 +1,29 @@
 /*
- * Dipakai semua halaman. Latarnya biru rambu, supaya hijau dan merah hanya dipakai untuk data.
- * Tombol utama kuning, tombol lain putih, dan kontrol pilihan memakai --well.
+ * Token dasar dan komponen bersama (tombol, pita siklus, label arah 3D).
+ * Kerangka utama memakai warna aspal gelap supaya kota 3D dan warna sinyal (merah/kuning/hijau)
+ * menjadi pusat perhatian, serta logo putih VROOO terbaca tajam.
  */
 :root {
   color-scheme: dark;
-  --page: #1a4fb5;
-  /* Lapisan di atas gambar kota, ditulis sebagai r g b supaya bisa diberi tembus pandang. */
-  --veil: 20 64 152;
-  --panel: #1746a3;
-  /* Bidang cekung: pilihan, pita siklus, jalur antrean, dan label di gambar. */
-  --well: #0b2a66;
-  --well-hover: #143a85;
-  --ink: #ffffff;
-  --ink-2: #e3ecfc;
-  --ink-3: #cfddf8;
-  --line: rgb(255 255 255 / 0.24);
-  --on-light: #0a1f4d;
-  --go: #4be38f;
-  --wait: #ffc4b5;
-  --stop: #ff6b57;
+  --page: #121518;
+  --panel: #191d23;
+  --panel-solid: rgb(18 21 24 / 0.93);
+  --well: #232932;
+  --well-hover: #2d3541;
+  --ink: #f4f5f7;
+  --ink-2: #c4cad2;
+  --ink-3: #8f97a2;
+  --line: rgb(255 255 255 / 0.11);
+  --line-strong: rgb(255 255 255 / 0.22);
+  --on-light: #111417;
+  --go: #25c26e;
+  --wait: #f28b7d;
+  --stop: #e5483b;
   --adaptive: var(--go);
-  --fixed: #f0dfbd;
-  --hover: #dbe7ff;
-  --sun: #ffd24a;
-  --sun-hover: #ffdf7d;
+  --fixed: #d9cbb0;
+  --hover: #e2e5ea;
+  --sun: #f0c22e;
+  --sun-hover: #f7cf4d;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -31,53 +31,83 @@ body { background: var(--page); color: var(--ink); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--sun); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .button {
   display: inline-flex;
   align-items: center;
-  height: 48px;
-  padding: 0 24px;
-  border-radius: 12px;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 13px;
+  border: 1px solid transparent;
   background: var(--ink);
-  color: var(--page);
-  font-size: 16px;
+  color: var(--on-light);
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.16s var(--ease), transform 0.16s var(--ease);
+  transition:
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    border-radius 0.34s var(--ease),
+    transform 0.16s var(--ease);
 }
 .button:hover { background: var(--hover); }
-.button:active { transform: scale(0.98); }
-.button.quiet { height: 40px; padding: 0 16px; border-radius: 10px; font-size: 15px; }
+.button:active { transform: scale(0.985); }
+.button.quiet {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--well);
+  border-color: var(--line);
+}
+.button.quiet:hover { background: var(--well-hover); border-color: var(--line-strong); }
 .button.sun { background: var(--sun); color: var(--on-light); }
 .button.sun:hover { background: var(--sun-hover); }
 
 /* Pita siklus: lebar tiap ruas sebanding dengan waktunya, garis tegak menandai saat ini. */
-.plan { position: relative; display: flex; gap: 3px; height: 40px; color: var(--ink); }
+.plan { position: relative; display: flex; gap: 3px; height: 38px; color: var(--ink); }
 .plan .seg {
   min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: var(--well);
-  border-radius: 6px;
-  transition: background-color 0.3s var(--ease);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
 }
 .plan .seg span { font-weight: 500; }
-.plan .seg i { font-style: normal; font-weight: 400; color: var(--ink-2); }
-.plan .seg:is([data-light="green"], [data-light="yellow"]), .plan .seg:is([data-light="green"], [data-light="yellow"]) i { color: var(--on-light); }
-/* Huruf gelap di atas warna terang tampak lebih tipis. */
+.plan .seg i { font-style: normal; font-weight: 500; color: var(--ink-3); }
+.plan .seg:is([data-light="green"], [data-light="yellow"]),
+.plan .seg:is([data-light="green"], [data-light="yellow"]) i {
+  color: var(--on-light);
+  border-color: transparent;
+}
 .plan .seg:is([data-light="green"], [data-light="yellow"]) span { font-weight: 600; }
 .plan .seg[data-light="green"] { background: var(--go); }
 .plan .seg[data-light="yellow"] { background: var(--sun); }
-.plan .cursor { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 0 1px var(--well); }
+.plan .cursor {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px var(--page);
+  border-radius: 1px;
+}
 
 /* Ruas yang sempit memakai singkatan arah, lalu melepas selisihnya. */
 .plan .seg { container-type: inline-size; }
@@ -90,9 +120,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 /* Nama arah di atas angkanya, untuk pita yang tinggi. */
-.plan.stacked { height: 56px; }
-.plan.stacked .seg { flex-wrap: wrap; align-content: center; gap: 0 4px; line-height: 1.35; }
-.plan.stacked .seg span, .plan.stacked .seg::before { flex-basis: 100%; text-align: center; font-size: 13px; }
+.plan.stacked { height: 54px; }
+.plan.stacked .seg { flex-wrap: wrap; align-content: center; gap: 0 4px; line-height: 1.3; }
+.plan.stacked .seg span, .plan.stacked .seg::before { flex-basis: 100%; text-align: center; font-size: 12px; color: inherit; opacity: 0.86; }
 @container (max-width: 56px) {
   .plan.stacked .seg span { display: none; }
   .plan.stacked .seg::before { content: attr(data-short); }
@@ -107,15 +137,17 @@ h1, h2, h3, p { margin: 0; }
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  background: var(--well);
-  border-radius: 8px;
+  color: #f4f5f7;
+  background: rgb(18 21 24 / 0.88);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.22);
 }
-.arm-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--stop); }
-.arm-label[data-light="green"]::before { background: var(--adaptive); }
-.arm-label[data-light="yellow"]::before { background: var(--sun); }
+.arm-label::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #e5483b; }
+.arm-label[data-light="green"]::before { background: #25c26e; }
+.arm-label[data-light="yellow"]::before { background: #f0c22e; }

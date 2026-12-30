@@ -14,6 +14,12 @@ import { RESULTS } from "./results.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+// Navbar: penuh saat di puncak halaman, berubah menjadi pill saat digulir.
+const topShell = $("top-shell");
+const syncNav = () => topShell.classList.toggle("scrolled", window.scrollY > 24);
+window.addEventListener("scroll", syncNav, { passive: true });
+syncNav();
+
 // ---- Kota di belakang halaman: simulasi yang sedang berjalan, dilihat dari kamera yang mengikuti gulir ----
 
 const START_MS = 240_000;
@@ -23,28 +29,29 @@ const wide = () => window.innerWidth > WIDE_PX;
 const STOPS: { id: string; wide: Shot; tall: Shot }[] = [
   {
     id: "hero",
-    wide: { pos: [92, 84, 114], target: [0, 0, 0], fov: 21, shift: [0.17, 0] },
-    tall: { pos: [98, 92, 122], target: [0, 0, 0], fov: 22, shift: [0, 0.2] },
+    wide: { pos: [92, 84, 114], target: [0, 0, 0], fov: 21, shift: [0, -0.08] },
+    // Mobile hero memakai split dengan jendela 3D di bagian atas layar.
+    tall: { pos: [98, 92, 122], target: [0, 0, 0], fov: 22, shift: [0, -0.15] },
   },
   {
     id: "step-count",
-    wide: { pos: [16, 58, 58], target: [-2, 0, 27], fov: 32, shift: [0.18, 0] },
+    wide: { pos: [16, 58, 58], target: [-2, 0, 27], fov: 32, shift: [0.22, 0] },
     tall: { pos: [16, 58, 58], target: [-2, 0, 24], fov: 30, shift: [0, -0.18] },
   },
   {
     id: "step-share",
-    wide: { pos: [54, 54, 62], target: [0, 0, 0], fov: 32, shift: [0.18, 0] },
+    wide: { pos: [54, 54, 62], target: [0, 0, 0], fov: 32, shift: [0.22, 0] },
     tall: { pos: [54, 60, 62], target: [0, 0, 0], fov: 32, shift: [0, -0.2] },
   },
   {
     id: "step-check",
-    wide: { pos: [3, 7.6, 33], target: [-3.6, 4.7, 12], fov: 26, shift: [0.2, 0] },
+    wide: { pos: [3, 7.6, 33], target: [-3.6, 4.7, 12], fov: 26, shift: [0.22, 0] },
     tall: { pos: [3, 7.6, 33], target: [-3.6, 4.7, 12], fov: 30, shift: [0, -0.16] },
   },
   {
     id: "end",
-    wide: { pos: [70, 54, 96], target: [-6, 0, 2], fov: 26, shift: [0.14, 0] },
-    tall: { pos: [80, 74, 104], target: [0, 0, 0], fov: 22, shift: [0, 0.16] },
+    wide: { pos: [70, 54, 96], target: [-6, 0, 2], fov: 26, shift: [0.18, 0] },
+    tall: { pos: [80, 74, 104], target: [0, 0, 0], fov: 22, shift: [0, -0.14] },
   },
 ];
 /** Siang menjadi sore di antara dua pemberhentian terakhir, saat kota tertutup bagian hasil. */
@@ -64,7 +71,7 @@ let stage: Stage | null = null;
 try {
   stage = new Stage($<HTMLCanvasElement>("city-scene"), city, [$("city-view")], {
     interactive: false,
-    labelsFrom: () => (wide() ? Math.max(window.innerWidth * 0.46, 560) + 65 : 44),
+    labelsFrom: () => (!wide() || city.dataset.at === "hero" ? 44 : Math.min(window.innerWidth * 0.4, 520) + 48),
   });
   stage.setTheme(theme);
 } catch (err) {
@@ -98,9 +105,9 @@ const mixAll = <T extends number[]>(a: T, b: T, k: number) => a.map((x, i) => mi
 
 /** Kamera diam sebentar di tiap pemberhentian, lalu berpindah dengan awal dan akhir yang pelan. */
 function shotAt(at: number): Shot {
-  const layout = wide() ? "wide" : "tall";
+  const layoutKey = wide() ? "wide" : "tall";
   const i = Math.min(STOPS.length - 2, Math.floor(at));
-  const [a, b] = [STOPS[i]![layout], STOPS[i + 1]![layout]];
+  const [a, b] = [STOPS[i]![layoutKey], STOPS[i + 1]![layoutKey]];
   const u = Math.min(1, Math.max(0, (at - i - 0.12) / 0.76));
   const k = u * u * (3 - 2 * u);
   return { pos: mixAll(a.pos, b.pos, k), target: mixAll(a.target, b.target, k), fov: mix(a.fov, b.fov, k), shift: mixAll(a.shift!, b.shift!, k) };
@@ -202,7 +209,10 @@ function updateDemo(preset: string | null): void {
     drawLane(r.lanes[1], n, d);
   }
   $("demo-total-fixed").textContent = String(a);
-  $("demo-total-adaptive").textContent = String(b);
+  const adaptiveTotal = $("demo-total-adaptive");
+  adaptiveTotal.textContent = String(b);
+  adaptiveTotal.dataset.better = String(b < a);
+  adaptiveTotal.dataset.worse = String(b > a);
   $("demo-note").textContent =
     a === 0 && b === 0
       ? "Semua antrean habis di kedua lampu, jadi pembagian ulang tidak menambah apa-apa."
@@ -217,11 +227,17 @@ updateDemo("north");
 
 // ---- Hasil ----
 
-const SCALE = { min: -80, max: 14 };
+const SCALE = { min: -80, max: 12 };
+const TICKS = [-80, -60, -40, -20, 0] as const;
 const place = (pct: number) => ((pct - SCALE.min) / (SCALE.max - SCALE.min)) * 100;
 const at0 = place(0);
 const num = (x: number) => x.toFixed(0);
-$("result-scale").insertAdjacentHTML("beforeend", `<span class="shorter" style="right:${100 - at0}%">lebih singkat</span><span class="longer" style="left:${at0}%">lebih lama</span>`);
+const tickLabels = TICKS.map((t) => `<span class="tick-label" style="left:${place(t)}%">${t === 0 ? "0%" : `${t}%`}</span>`).join("");
+const gridLines = TICKS.filter((t) => t !== 0 && t !== -80).map((t) => `<div class="gridline" style="left:${place(t)}%"></div>`).join("");
+$("result-scale").insertAdjacentHTML(
+  "beforeend",
+  `<span class="shorter" style="right:${100 - at0}%">lebih singkat dari lampu tetap</span>${tickLabels}`,
+);
 
 for (const r of RESULTS) {
   const kind = !r.significant ? "same" : r.changePct < 0 ? "better" : "worse";
@@ -230,7 +246,7 @@ for (const r of RESULTS) {
   const row = document.createElement("tr");
   row.innerHTML =
     `<th scope="row"><b>${r.title}</b><span>${r.detail}</span></th>` +
-    `<td class="track"><div class="axis" style="left:${at0}%"></div><div class="mark ${kind}" style="left:${from}%;width:${to - from}%"></div></td>` +
-    `<td class="verdict"><b>${verdict}</b><span>${num(r.fixedS)} menjadi ${num(r.adaptiveS)} detik</span></td>`;
+    `<td class="track"><div class="rail"></div>${gridLines}<div class="axis" style="left:${at0}%"></div><div class="mark ${kind}" style="left:${from}%;width:${to - from}%"></div></td>` +
+    `<td class="verdict" data-kind="${kind}"><b>${verdict}</b><span>${num(r.fixedS)} menjadi ${num(r.adaptiveS)} detik</span></td>`;
   $("result-rows").append(row);
 }

@@ -3,10 +3,10 @@ import { SNAPSHOT_MS } from "../sim/recording.ts";
 
 export type TimelineMetric = "queue" | "wait";
 
-const COLORS = ["#f0dfbd", "#4be38f"] as const; // sama dengan --fixed dan --adaptive
-const INK = "#cfddf8";
-const GRID = "#3f6dc6";
-const PLAYHEAD = "#ffd24a";
+const COLORS = ["#d9cbb0", "#25c26e"] as const; // sama dengan --fixed dan --adaptive
+const INK = "#8f97a2";
+const GRID = "rgba(255, 255, 255, 0.11)";
+const PLAYHEAD = "#f0c22e";
 const PAD_T = 14;
 const PAD_B = 18;
 
@@ -154,7 +154,7 @@ export class Timeline {
     ctx.fillStyle = INK;
     ctx.fillRect(hx, PAD_T, 1, ih);
     this.series.forEach((s, i) => {
-      ctx.fillStyle = "#1a4fb5";
+      ctx.fillStyle = "#121518";
       ctx.beginPath();
       ctx.arc(hx, Y(s[k]!), 6, 0, Math.PI * 2);
       ctx.fill();

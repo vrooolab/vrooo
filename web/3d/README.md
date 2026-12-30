@@ -71,11 +71,11 @@ Kendaraan di playground bisa berbelok (`scene/routes.ts`), tetapi itu hanya tamp
 
 - **Demo** memanggil `step()` dari engine untuk satu siklus dengan antrean yang diatur pengunjung (kedatangannya nol, karena engine baru dipanggil sekali). Mobil yang tertinggal dihitung dari headway rata-rata simulator.
 - **Angka hasil** di `src/landing/results.ts` dan kalimat di bawah tabelnya disalin dari [laporan konfirmasi](../../research/results/confirmation.md) (`A10` terhadap `B0b`, seed 11 sampai 30). `test/landing.test.ts` gagal bila ada yang berbeda, jadi perbarui berkas itu setelah menjalankan ulang eksperimen.
-- **Kota di latar** hanya satu, diam di belakang seluruh halaman. Kameranya mengikuti gulir lewat daftar `STOPS` di `src/landing/main.ts`, dan siang menjadi sore sebelum penutup. Bagian dengan kelas `.ground` menutupi kota, dan saat itu tidak ada yang digambar. Bila sistem meminta gerak dikurangi, lalu lintasnya diam dan kamera langsung berpindah.
+- **Kota di latar** hanya satu, diam di belakang seluruh halaman tanpa kabut gradien di atas adegan 3D. Kameranya mengikuti gulir lewat daftar `STOPS` di `src/landing/main.ts`, dan siang menjadi sore sebelum penutup. Bagian dengan kelas `.paper` menutupi kota saat membaca data, dan saat itu tidak ada yang digambar. Bila sistem meminta gerak dikurangi, lalu lintasnya diam dan kamera langsung berpindah.
 
 ## Gaya
 
-Kota di siang hari yang cerah: aspal, gedung beton krem, dan rumput yang segar. Warna bangunan tetap lebih tenang daripada kendaraan dan lampunya. Antarmukanya biru rambu dengan tulisan putih, sama di semua halaman (token di `ui/base.css`; warna grafik di `simulation/timeline.ts` disalin dari sana). Hijau dan merah tidak dipakai untuk latar atau hiasan: hijau berarti jalan atau membaik, merah berarti tertahan atau memburuk. Tombol utama kuning, tombol lain putih, dan kontrol pilihan biru gelap dengan pilihan aktif putih.
+Kota di siang hari yang cerah: aspal, gedung beton krem, dan rumput yang segar. Warna bangunan tetap lebih tenang daripada kendaraan dan lampunya. Kerangka antarmuka dan kartu di atas jendela 3D memakai warna aspal gelap (`ui/base.css`; warna grafik di `simulation/timeline.ts` disalin dari sana), sedangkan bagian bacaan dan data di halaman depan memakai lembar terang bernuansa kertas beton. Hijau dan merah tidak dipakai untuk hiasan: hijau berarti jalan atau membaik, merah berarti tertahan atau memburuk, dan tombol aksi utama memakai kuning sinyal.
 
 ## Berkas
 

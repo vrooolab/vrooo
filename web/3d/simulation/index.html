@@ -3,24 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#1a4fb5">
+  <meta name="theme-color" content="#121518">
   <title>VROOO 3D: dua lampu, lalu lintas yang sama</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
   <header class="bar">
     <h1><a href="../" aria-label="VROOO, ke halaman depan"><img src="/logo.png" alt="" width="92" height="25"></a></h1>
+    <nav class="pages" aria-label="Pindah halaman">
+      <a href="../">Beranda</a>
+      <a href="../playground/">Playground</a>
+    </nav>
     <button id="settings-toggle" class="quiet" type="button" aria-expanded="false" aria-controls="settings">Atur</button>
     <form id="settings" class="settings" aria-label="Pengaturan simulasi">
       <label>Skenario <select id="scenario"></select></label>
       <label>Kiri <select id="spec-0"></select></label>
       <label>Kanan <select id="spec-1"></select></label>
-      <label>Kamera sensor
+      <label>Sensor
         <select id="perception"><option value="perfect">Sempurna</option><option value="noisy">Berderau</option></select>
       </label>
       <label>Seed <input id="seed" type="number" min="1" max="9999" value="1" inputmode="numeric"></label>
     </form>
-    <button id="about-open" class="quiet" type="button">Rincian dan batas model</button>
+    <button id="about-open" class="quiet" type="button">Rincian<span class="wide"> dan batas model</span></button>
   </header>
 
   <main id="stage" class="stage" data-view="both" aria-busy="true">
