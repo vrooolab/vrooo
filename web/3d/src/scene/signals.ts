@@ -26,6 +26,10 @@ export class Signals {
   private bulbs: InstancedMesh;
   private glow: InstancedMesh;
   private glowMaterial: MeshBasicMaterial;
+  private glowBoost = 1;
+  private tmpMat = new Matrix4();
+  private tmpScale = new Matrix4();
+  private tmpColor = new Color();
 
   constructor() {
     const solid = new Builder();
@@ -35,7 +39,7 @@ export class Signals {
     this.bulbs.frustumCulled = false;
     this.glow.frustumCulled = false;
 
-    const m = new Matrix4();
+    const m = this.tmpMat;
     ARMS.forEach((a, i) => {
       // Kerangka lokal: +z searah kendaraan masuk, +x ke kiri pengemudi, titik asal di garis berhenti.
       const ox = -a.hx * STOP;
@@ -49,7 +53,7 @@ export class Signals {
       HEADS.forEach((h, j) =>
         ORDER.forEach((_, k) => this.bulbs.setMatrixAt((i * HEADS.length + j) * 3 + k, m.copy(local).multiply(new Matrix4().makeTranslation(h.side, h.y + 0.54 - k * 0.54, 0.24))))
       );
-      this.glow.setMatrixAt(i, m.copy(local).multiply(new Matrix4().makeScale(9, 1, 9)).setPosition(ox + a.lx * LANE, 0.07, oz + a.lz * LANE));
+      this.glow.setMatrixAt(i, m.copy(local).multiply(this.tmpScale.makeScale(9, 1, 9)).setPosition(ox + a.lx * LANE, 0.07, oz + a.lz * LANE));
     });
     const poles = new Mesh(solid.build(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 }));
     poles.castShadow = true;
@@ -57,15 +61,25 @@ export class Signals {
   }
 
   setTheme(theme: Theme): void {
-    this.glowMaterial.opacity = theme.signalGlow;
+    this.glowMaterial.opacity = Math.min(1, theme.signalGlow);
+    this.glowBoost = theme.rain ? 1.32 : theme.lampsOn ? 1.12 : 1;
+    const size = theme.rain ? 11.8 : theme.lampsOn ? 9.8 : 9;
+    ARMS.forEach((a, i) => {
+      const ox = -a.hx * STOP;
+      const oz = -a.hz * STOP;
+      this.tmpMat.makeRotationY(a.yaw).multiply(this.tmpScale.makeScale(size, 1, size)).setPosition(ox + a.lx * LANE, 0.07, oz + a.lz * LANE);
+      this.glow.setMatrixAt(i, this.tmpMat);
+    });
+    this.glow.instanceMatrix.needsUpdate = true;
   }
 
   update(rec: Track, t: number): void {
-    const c = new Color();
+    const c = this.tmpColor;
     ARMS.forEach((a, i) => {
       const light = lightAt(rec, a.id, t);
       HEADS.forEach((_, j) => ORDER.forEach((name, k) => this.bulbs.setColorAt((i * HEADS.length + j) * 3 + k, c.set(name === light ? LAMP[name] : OFF[name]))));
-      this.glow.setColorAt(i, c.set(LAMP[light]));
+      c.set(LAMP[light]).multiplyScalar(this.glowBoost);
+      this.glow.setColorAt(i, c);
     });
     this.bulbs.instanceColor!.needsUpdate = true;
     this.glow.instanceColor!.needsUpdate = true;

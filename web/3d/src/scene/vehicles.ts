@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4,
-  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry,
+  AdditiveBlending, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4,
+  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SphereGeometry, Vector3,
 } from "three";
 import type { Material } from "three";
 import type { Vehicle } from "../../../../simulator/src/types.ts";
@@ -8,9 +8,9 @@ import type { Track } from "../sim/recording.ts";
 import { SAMPLE_MS, laneSide, poseAt, sizeOf } from "../sim/trajectory.ts";
 import { Builder, taper } from "./builder.ts";
 import { BIKE_OFFSET, LANE, STOP, STOP_GAP, armOf } from "./layout.ts";
-import { Routes } from "./routes.ts";
+import { Routes, turnOf } from "./routes.ts";
 import type { Pose } from "./routes.ts";
-import { beamTexture } from "./textures.ts";
+import { beamTexture, contactShadowTexture, glowTexture } from "./textures.ts";
 import type { Theme } from "./themes.ts";
 
 type Kind = "bike" | "mpv" | "sedan" | "truck" | "bus";
@@ -127,7 +127,29 @@ function paintOf(kind: Kind, id: number): string {
 }
 
 const CAPACITY: { [k in Kind]: number } = { bike: 900, mpv: 260, sedan: 160, truck: 90, bus: 60 };
+const TOTAL_CAPACITY = 1500;
 const BEAM_CAPACITY = 1200;
+const BLINKER_CAPACITY = 320;
+const SHADOW_SIZE: { [k: string]: [w: number, l: number] } = {
+  motorcycle: [1.1, 2.3],
+  car: [2.25, 5.0],
+  heavy: [3.0, 9.2],
+};
+const HALO_SCALE: { [k: string]: [w: number, l: number] } = {
+  motorcycle: [0.55, 0.72],
+  car: [1.0, 1.0],
+  heavy: [1.25, 1.15],
+};
+const PITCH_SCALE: { [k: string]: number } = {
+  motorcycle: 0.75,
+  car: 1.0,
+  heavy: 0.45,
+};
+const BLINKER_SPEC: { [k: string]: { sideX: number; frontY: number; rearY: number; frontZ: number; scale: number } } = {
+  motorcycle: { sideX: 0.28, frontY: 0.86, rearY: 0.68, frontZ: -0.44, scale: 0.65 },
+  car: { sideX: 0.86, frontY: 0.66, rearY: 0.84, frontZ: -0.02, scale: 1.0 },
+  heavy: { sideX: 1.24, frontY: 0.86, rearY: 0.88, frontZ: -0.02, scale: 1.25 },
+};
 
 let shared: { [k in Kind]: Parts } | null = null;
 function models(): { [k in Kind]: Parts } {
@@ -151,10 +173,26 @@ export class Fleet {
   readonly group = new Group();
   private batches = new Map<Kind, Batch>();
   private beams: InstancedMesh;
+  private shadows: InstancedMesh;
+  private shadowMaterial: MeshBasicMaterial;
+  private blinkers: InstancedMesh;
+  private brakeHalos: InstancedMesh;
+  private brakeHaloMaterial: MeshBasicMaterial;
   private headMaterial = new MeshBasicMaterial();
   private night = false;
+  private brakeGlow = 0;
   private routes = new Routes();
   private turns: boolean;
+  private tmpMat = new Matrix4();
+  private tmpSubMat = new Matrix4();
+  private tmpRotX = new Matrix4();
+  private tmpPivot = new Matrix4();
+  private tmpPivotInv = new Matrix4();
+  private tmpScale = new Vector3();
+  private tmpColor = new Color();
+  private brakeColor = new Color(1, 0.09, 0.05);
+  private idleNight = new Color(0.5, 0.03, 0.02);
+  private idleDay = new Color(0.2, 0.012, 0.01);
 
   /** `turns`: true bila kendaraan boleh berbelok. Halaman simulasi menggambar semuanya lurus, sesuai modelnya. */
   constructor(turns: boolean) {
@@ -175,8 +213,15 @@ export class Fleet {
         count: 0,
       });
     }
+    this.shadowMaterial = new MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, opacity: 0.62, depthWrite: false });
+    this.shadows = this.mesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.shadowMaterial, TOTAL_CAPACITY, false);
+    this.shadows.renderOrder = 1;
     const plane = new PlaneGeometry(4.4, 11).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.06, 5.7);
     this.beams = this.mesh(plane, new MeshBasicMaterial({ map: beamTexture(), color: "#ffeec2", transparent: true, opacity: 0.32, depthWrite: false, blending: AdditiveBlending }), BEAM_CAPACITY, false);
+    this.blinkers = this.mesh(new BoxGeometry(0.22, 0.16, 0.22), new MeshBasicMaterial({ color: "#ffb01a", toneMapped: false }), BLINKER_CAPACITY, false);
+    this.brakeHaloMaterial = new MeshBasicMaterial({ map: glowTexture(), color: "#ff3222", transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending });
+    this.brakeHalos = this.mesh(new PlaneGeometry(2.6, 2.2).rotateX(-Math.PI / 2), this.brakeHaloMaterial, TOTAL_CAPACITY, false);
+    this.brakeHalos.visible = false;
   }
 
   private mesh(geo: BufferGeometry, mat: Material, n: number, shadow: boolean): InstancedMesh {
@@ -192,8 +237,12 @@ export class Fleet {
 
   setTheme(theme: Theme): void {
     this.night = theme.lampsOn;
+    this.brakeGlow = theme.brakeGlow;
     this.headMaterial.color.set(theme.headlight);
     this.beams.visible = theme.lampsOn;
+    this.shadowMaterial.opacity = theme.contactShadow;
+    this.brakeHaloMaterial.opacity = theme.brakeGlow;
+    this.brakeHalos.visible = theme.brakeGlow > 0;
   }
 
   private pose(armId: string, v: Vehicle, x: number): Pose {
@@ -215,19 +264,27 @@ export class Fleet {
   update(rec: Track, t: number): void {
     for (const b of this.batches.values()) b.count = 0;
     let beams = 0;
-    const m = new Matrix4();
-    const c = new Color();
-    const brake = new Color(1, 0.09, 0.05);
-    const idle = this.night ? new Color(0.5, 0.03, 0.02) : new Color(0.2, 0.012, 0.01);
+    let shadowCount = 0;
+    let blinkCount = 0;
+    let brakeCount = 0;
+    const m = this.tmpMat;
+    const sub = this.tmpSubMat;
+    const c = this.tmpColor;
+    const idle = this.night ? this.idleNight : this.idleDay;
+    const showHalo = this.brakeGlow > 0;
 
     for (const g of rec.groups) {
+      const from = armOf(g.id);
       for (let i = 0; i < g.vehicles.length; i++) {
         const path = g.paths[i];
         if (!path || t < path.startMs) continue;
         const pose = poseAt(path, t);
         if (pose === null) continue;
         const v = g.vehicles[i]!;
-        const at = this.pose(g.id, v, pose.x);
+        const to = this.turns ? this.routes.exitOf(from, v.id, v.classId === "heavy") : null;
+        const len = sizeOf(v.classId).length;
+        const halfLen = len / 2;
+        const at = this.routes.pose(from, to, LANE + laneSide(v) * BIKE_OFFSET, STOP + STOP_GAP + pose.x, len);
         if (at.room <= 0) continue;
         const kind = kindOf(v);
         const b = this.batches.get(kind)!;
@@ -235,16 +292,85 @@ export class Fleet {
         const n = b.count++;
         // Membesar cepat saat baru muncul, dan mengecil di ujung jalan.
         const grow = Math.min(1, at.room / 8, 0.2 + (t - path.startMs) / 350);
+        const sinY = Math.sin(at.yaw);
+        const cosY = Math.cos(at.yaw);
+
+        const prev = poseAt(path, t - SAMPLE_MS);
+        const next = poseAt(path, t + SAMPLE_MS);
+        // Model menghadap +z: rotasi +x menukikkan hidung ke bawah saat rem (dv < 0), mengangkat saat berangkat (dv > 0).
+        let pitch = 0;
+        if (prev !== null && next !== null) {
+          const dv = (next.speed - prev.speed) / ((2 * SAMPLE_MS) / 1000);
+          pitch = Math.max(-0.018, Math.min(0.024, -dv * 0.0045)) * (PITCH_SCALE[v.classId] ?? 1);
+        }
+
         m.makeRotationY(at.yaw);
-        if (grow < 1) m.scale({ x: grow, y: grow, z: grow } as never);
+        if (grow < 1) {
+          this.tmpScale.set(grow, grow, grow);
+          m.scale(this.tmpScale);
+        }
         m.setPosition(at.x, 0.02, at.z);
-        for (const part of [b.paint, b.trim, b.tail, b.head, b.jacket]) part?.setMatrixAt(n, m);
+
+        // Sorot lampu depan tetap rata dengan aspal (tanpa pitch bodi).
+        if (this.night && beams < BEAM_CAPACITY) this.beams.setMatrixAt(beams++, m);
+
+        // Terapkan micro-pitch mengelilingi pusat kendaraan supaya roda belakang tidak terangkat/tenggelam jauh.
+        if (Math.abs(pitch) > 0.0005) {
+          this.tmpPivot.makeTranslation(0, 0, -halfLen);
+          this.tmpRotX.makeRotationX(pitch);
+          this.tmpPivotInv.makeTranslation(0, 0, halfLen);
+          m.multiply(this.tmpPivot).multiply(this.tmpRotX).multiply(this.tmpPivotInv);
+        }
+
+        b.paint.setMatrixAt(n, m);
+        b.trim.setMatrixAt(n, m);
+        b.tail.setMatrixAt(n, m);
+        b.head.setMatrixAt(n, m);
+        if (b.jacket !== null) b.jacket.setMatrixAt(n, m);
         b.paint.setColorAt(n, c.set(paintOf(kind, v.id)));
         b.jacket?.setColorAt(n, c.set(pick(JACKETS, v.id + 11)));
-        const next = poseAt(path, t + SAMPLE_MS * 2);
-        const braking = pose.speed < 0.2 || (next !== null && next.speed < pose.speed - 0.35);
-        b.tail.setColorAt(n, braking ? brake : idle);
-        if (this.night && beams < BEAM_CAPACITY) this.beams.setMatrixAt(beams++, m);
+
+        const lookAhead = poseAt(path, t + SAMPLE_MS * 2);
+        const braking = pose.speed < 0.2 || (lookAhead !== null && lookAhead.speed < pose.speed - 0.35);
+        b.tail.setColorAt(n, braking ? this.brakeColor : idle);
+
+        if (shadowCount < TOTAL_CAPACITY) {
+          const ss = SHADOW_SIZE[v.classId] ?? SHADOW_SIZE.car!;
+          const centerOffset = halfLen * grow;
+          sub.makeRotationY(at.yaw);
+          this.tmpScale.set(ss[0] * grow, 1, ss[1] * grow);
+          sub.scale(this.tmpScale);
+          // Di atas marka jalan/panah (puncak 0.06) agar tidak Z-fighting, di bawah glow sinyal (0.07) & pelek roda (0.146).
+          sub.setPosition(at.x - sinY * centerOffset, 0.061, at.z - cosY * centerOffset);
+          this.shadows.setMatrixAt(shadowCount++, sub);
+        }
+
+        if (showHalo && braking && brakeCount < TOTAL_CAPACITY) {
+          const hs = HALO_SCALE[v.classId] ?? HALO_SCALE.car!;
+          const rearOffset = (len + 0.45) * grow;
+          sub.makeRotationY(at.yaw);
+          this.tmpScale.set(hs[0] * grow, 1, hs[1] * grow);
+          sub.scale(this.tmpScale);
+          // Di atas marka & contact shadow (0.061), di bawah glow sinyal (0.07) & sorot lampu (0.08).
+          sub.setPosition(at.x - sinY * rearOffset, 0.065, at.z - cosY * rearOffset);
+          this.brakeHalos.setMatrixAt(brakeCount++, sub);
+        }
+
+        if (this.turns && to !== null && pose.x < 34 && pose.x > -18 && Math.floor((t + v.id * 173) / 360) % 2 === 0) {
+          const dir = turnOf(from, to);
+          if (dir !== 0 && blinkCount < BLINKER_CAPACITY) {
+            const spec = BLINKER_SPEC[v.classId] ?? BLINKER_SPEC.car!;
+            // Kerangka lokal +z ke depan: +x adalah sisi kiri pengemudi (dir = -1), -x kanan (dir = 1).
+            const bx = -dir * spec.sideX;
+            this.tmpScale.set(spec.scale, spec.scale, spec.scale);
+            sub.copy(m).multiply(this.tmpPivot.makeTranslation(bx, spec.frontY, spec.frontZ)).scale(this.tmpScale);
+            this.blinkers.setMatrixAt(blinkCount++, sub);
+            if (blinkCount < BLINKER_CAPACITY) {
+              sub.copy(m).multiply(this.tmpPivot.makeTranslation(bx, spec.rearY, -len + 0.04)).scale(this.tmpScale);
+              this.blinkers.setMatrixAt(blinkCount++, sub);
+            }
+          }
+        }
       }
     }
     for (const b of this.batches.values()) {
@@ -257,5 +383,11 @@ export class Fleet {
     }
     this.beams.count = beams;
     this.beams.instanceMatrix.needsUpdate = true;
+    this.shadows.count = shadowCount;
+    this.shadows.instanceMatrix.needsUpdate = true;
+    this.blinkers.count = blinkCount;
+    this.blinkers.instanceMatrix.needsUpdate = true;
+    this.brakeHalos.count = brakeCount;
+    this.brakeHalos.instanceMatrix.needsUpdate = true;
   }
 }
