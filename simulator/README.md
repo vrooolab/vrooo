@@ -1,8 +1,8 @@
 # @vrooo/simulator
 
-Simulator headless VROOO. Menjalankan engine ([`../engine/ts`](../engine/ts/README.md)) di dalam model lalu lintas dan membandingkannya dengan baseline fixed-time. Tidak ada tampilan: renderer 3D akan hidup di `web/` dan memakai simulation core yang sama.
+Simulator headless VROOO. Menjalankan engine ([`../engine/ts`](../engine/ts/README.md)) di dalam model lalu lintas dan membandingkannya dengan baseline fixed-time. Tidak ada tampilan di sini: renderer 2D dan 3D ada di [`../web`](../web/README.md) dan memakai simulation core yang sama.
 
-`src/live.ts` berisi `LiveSimulation`, simulasi yang dapat dilangkahkan sedikit demi sedikit. Runner headless (`runSimulation`) dan tampilan 2D di [`../web`](../web/README.md) memakai kelas yang sama. Hasil keduanya identik (diverifikasi pada 12 simulasi sebelum dan sesudah refactor, dan oleh tes).
+`src/live.ts` berisi `LiveSimulation`, simulasi yang dapat dilangkahkan sedikit demi sedikit. Runner headless (`runSimulation`) serta tampilan 2D dan 3D di [`../web`](../web/README.md) memakai kelas yang sama. Hasil keduanya identik (diverifikasi pada 12 simulasi sebelum dan sesudah refactor, dan oleh tes).
 
 ## Menjalankan
 
@@ -10,7 +10,7 @@ Butuh Node 24 atau lebih baru dan `npm install` di `engine/ts` (typecheck memaka
 
 ```bash
 cd simulator
-npm test                                   # 36 tes
+npm test                                   # 38 tes
 npm run typecheck
 node scripts/run-experiment.ts --seeds=10  # semua skenario dan kontroler
 node scripts/run-experiment.ts --seeds=5 --scenarios=surge,shift --specs=B0b,A2
@@ -35,9 +35,9 @@ demand (dibangkitkan di muka dari seed)
 | `src/traffic.ts` | Model antrean: pelepasan menurut headway per kendaraan dan start-up lost time |
 | `src/signal.ts` | `SignalExecutor`: menjalankan rencana per siklus, jendela layanan, `Signal` |
 | `src/perception.ts` | Emulator persepsi dengan derau yang dapat diatur (miss, salah kelas, dropout) |
-| `src/controllers.ts` | `FixedController` dan `EngineController` |
+| `src/controllers.ts` | `FixedController`, `ScheduledController` (jadwal menurut jam), dan `EngineController` |
 | `src/webster.ts` | Baseline Webster (ODV bagian 15) dan pembagian sama rata |
-| `src/setup.ts` | Menyusun baseline dan Config engine per skenario |
+| `src/setup.ts` | Menyusun baseline dan Config engine per skenario, serta `RECOMMENDED`, yaitu parameter engine yang disarankan |
 | `src/scenarios.ts` | Enam skenario dan parameter lalu lintas bawaan |
 | `src/live.ts` | `LiveSimulation`: loop simulasi yang dapat dilangkahkan |
 | `src/sim.ts` | `runSimulation`: menjalankan `LiveSimulation` sampai selesai |
@@ -49,7 +49,7 @@ demand (dibangkitkan di muka dari seed)
 - **Deterministik.** Hasil hanya bergantung pada (skenario, parameter, setup, kontroler, seed, persepsi).
 - **Common random numbers.** Kendaraan, waktu tibanya, dan headway pelepasannya dibangkitkan sebelum simulasi dari seed, jadi semua kontroler menghadapi lalu lintas yang sama persis.
 - **Kekekalan kendaraan.** Dilepas + belum terlayani = dibangkitkan (diuji).
-- **Perbandingan berpasangan.** Selisih terhadap B0b dihitung per seed, lalu diberi selang kepercayaan 95 persen.
+- **Perbandingan berpasangan.** Selisih terhadap B0b dan B0d dihitung per seed, lalu diberi selang kepercayaan 95 persen.
 
 ## Asumsi dan batas model
 

@@ -1,5 +1,6 @@
 import type { Config, ErrorCode, Mode, Observation, Rejection, Signal, State } from "./types.ts";
 import { greenBudget, phaseBounds } from "./bounds.ts";
+import { checkConfigNumbers, checkObservationNumbers, checkSignalNumbers, checkStateNumbers } from "./numbers.ts";
 import { SUPPORTED_MAJOR, SUPPORTED_MINOR } from "./version.ts";
 
 function err(code: ErrorCode, message: string, path?: string): Rejection {
@@ -37,8 +38,11 @@ export function checkSupportedFeatures(cfg: Config): Rejection | null {
   return null;
 }
 
-/** Aturan semantik SR-01 sampai SR-10 (contracts/README.md). */
+/** Angka yang sah, lalu aturan semantik SR-01 sampai SR-10 (contracts/README.md). */
 export function validateConfig(cfg: Config): Rejection | null {
+  const bad = checkConfigNumbers(cfg);
+  if (bad !== null) return bad;
+
   const C = cfg.cycleMs;
   const q = cfg.quantumMs;
 
@@ -92,6 +96,12 @@ export function validateConfig(cfg: Config): Rejection | null {
     if (!(p.greenMinMs <= p.baseGreenMs && p.baseGreenMs <= p.greenMaxMs)) {
       return err("CONFIG_INVALID", `SR-05: ${p.id}: baseGreenMs di luar [greenMinMs, greenMaxMs]`, `${base}.baseGreenMs`);
     }
+    // Baseline adalah rencana fallback dan safeAction, jadi harus memenuhi minimum pejalan kaki dengan sendirinya.
+    const ped = p.pedestrianGreenMinMs ?? 0;
+    if (ped > p.baseGreenMs) {
+      return err("CONFIG_INVALID", `SR-05: ${p.id}: pedestrianGreenMinMs ${ped} melebihi baseGreenMs ${p.baseGreenMs}`, `${base}.pedestrianGreenMinMs`);
+    }
+    if (p.yellowMs === 0) return err("CONFIG_INVALID", `SR-05: ${p.id}: yellowMs tidak boleh 0`, `${base}.yellowMs`);
     const multiples: Array<[string, number | undefined]> = [
       ["greenMinMs", p.greenMinMs],
       ["greenMaxMs", p.greenMaxMs],
@@ -142,8 +152,10 @@ export function validateConfig(cfg: Config): Rejection | null {
   return null;
 }
 
-/** SR-11. */
+/** Angka yang sah dan SR-11. */
 export function validateObservation(cfg: Config, obs: Observation): Rejection | null {
+  const bad = checkObservationNumbers(obs);
+  if (bad !== null) return bad;
   const groupIds = new Set(cfg.groups.map((g) => g.id));
   const classIds = new Set(cfg.classes.map((c) => c.id));
   const seen = new Set<string>();
@@ -166,8 +178,10 @@ export function validateObservation(cfg: Config, obs: Observation): Rejection | 
   return null;
 }
 
-/** SR-12. */
+/** Angka yang sah dan SR-12. */
 export function validateSignal(cfg: Config, sig: Signal): Rejection | null {
+  const bad = checkSignalNumbers(sig);
+  if (bad !== null) return bad;
   const phaseIds = new Set(cfg.phases.map((p) => p.id));
   if (!phaseIds.has(sig.activePhaseId)) return err("SIGNAL_INVALID", `SR-12: activePhaseId tak dikenal: ${sig.activePhaseId}`, "signal.activePhaseId");
   for (const key of Object.keys(sig.completedGreensMs)) {
@@ -176,10 +190,19 @@ export function validateSignal(cfg: Config, sig: Signal): Rejection | null {
   return null;
 }
 
-/** Kecocokan State dengan Config, Observation, dan Signal. */
+/**
+ * Kecocokan State dengan Config, Observation, dan Signal.
+ *
+ * Waktu atau cycleIndex yang mundur sedikit adalah pesan terlambat: ditolak, dan pulih sendiri begitu pesan
+ * berikutnya datang. Yang mundur jauh berarti jam disetel ulang atau controller mulai ulang. Itu tidak ditolak,
+ * karena pemanggil menyimpan State lama saat ditolak sehingga penolakannya akan berulang selamanya.
+ * Penanganannya ada di ingest (jam) dan step (cycleIndex).
+ */
 export function validateState(cfg: Config, state: State, obs: Observation, sig: Signal): Rejection | null {
   const v = checkVersion(state.contractVersion, "state.contractVersion");
   if (v !== null) return err("STATE_INCOMPATIBLE", v.message, v.path);
+  const bad = checkStateNumbers(state);
+  if (bad !== null) return bad;
   const groupIds = cfg.groups.map((g) => g.id).sort();
   const stateIds = Object.keys(state.groups).sort();
   if (groupIds.length !== stateIds.length || groupIds.some((id, i) => id !== stateIds[i])) {
@@ -194,11 +217,21 @@ export function validateState(cfg: Config, state: State, obs: Observation, sig: 
       if (state.lastGreensMs[pid] === undefined) return err("STATE_INCOMPATIBLE", `lastGreensMs tidak memuat fase ${pid}`, "state.lastGreensMs");
     }
   }
-  if (state.lastTimeMs !== null && obs.timeMs <= state.lastTimeMs) {
+  if (state.lastTimeMs !== null && obs.timeMs <= state.lastTimeMs && !clockWasReset(cfg, state, obs)) {
     return err("TIME_NOT_MONOTONIC", `timeMs ${obs.timeMs} tidak lebih besar dari panggilan sebelumnya ${state.lastTimeMs}`, "observation.timeMs");
   }
-  if (sig.cycleIndex < state.cycleIndex) {
+  if (sig.cycleIndex < state.cycleIndex && !controllerRestarted(state, sig)) {
     return err("SIGNAL_INVALID", `cycleIndex ${sig.cycleIndex} lebih kecil dari state ${state.cycleIndex}`, "signal.cycleIndex");
   }
   return null;
+}
+
+/** Jam pemanggil mundur melebihi staleAfterMs: bukan pesan terlambat, melainkan jam yang disetel ulang. */
+export function clockWasReset(cfg: Config, state: State, obs: Observation): boolean {
+  return state.lastTimeMs !== null && state.lastTimeMs - obs.timeMs > cfg.dataQuality.staleAfterMs;
+}
+
+/** cycleIndex mundur lebih dari satu siklus: bukan pesan terlambat, melainkan controller yang mulai ulang. */
+export function controllerRestarted(state: State, sig: Signal): boolean {
+  return state.cycleIndex - sig.cycleIndex > 1;
 }

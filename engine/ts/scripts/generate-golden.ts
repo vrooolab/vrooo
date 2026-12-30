@@ -94,6 +94,34 @@ cases.push({ name: "mid-cycle-committed-plan", request: clone(midCycle) });
   cases.push({ name: "cold-start-mid-cycle", request: r });
 }
 
+
+// ---- pemulihan dan penolakan masukan rusak ----
+{
+  // Jam pemanggil disetel ulang di tengah siklus: rencana berjalan tetap, fallback aktif, waktu lama dibuang.
+  const r = clone(midCycle);
+  r.observation = makeObservation(r.config, 5000, { N: { queue: { car: 6 } }, S: { queue: { car: 4 } } });
+  cases.push({ name: "clock-reset-mid-cycle", request: r });
+}
+{
+  // Controller mulai ulang (cycleIndex kembali ke 0) dengan State yang dipulihkan.
+  const r = clone(cycleStart);
+  r.state!.cycleIndex = 500;
+  r.signal = makeSignal(r.config, 0, 30000);
+  cases.push({ name: "controller-restart-mid-cycle", request: r });
+}
+{
+  const r = clone(midCycle);
+  r.config.cycleMs += 20000;
+  r.config.phases[0]!.baseGreenMs += 20000;
+  r.config.phases[0]!.greenMaxMs += 20000;
+  cases.push({ name: "rejected-config-changed-mid-cycle", request: r });
+}
+{
+  const r = clone(exampleRequest());
+  r.config.phases[0]!.pedestrianGreenMinMs = 30000;
+  cases.push({ name: "rejected-pedestrian-over-baseline", request: r });
+}
+
 for (const c of cases) {
   write(`${GOLDEN_DIR}${c.name}.request.json`, c.request);
   write(`${GOLDEN_DIR}${c.name}.response.json`, step(c.request));

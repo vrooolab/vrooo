@@ -24,7 +24,7 @@
     "Mode": { "type": "string", "enum": ["normal", "highDensity"] },
     "ClassCounts": {
       "type": "object",
-      "description": "Hitungan kendaraan per kelas (unit murni, bukan ekv). Kunci adalah id kelas di Config.classes.",
+      "description": "Hitungan kendaraan per kelas (unit murni, bukan ekv). Kunci adalah id kelas di Config.classes. Kelas yang tidak disebut dihitung 0.",
       "propertyNames": { "$ref": "#/$defs/Id" },
       "additionalProperties": { "$ref": "#/$defs/Count" }
     },
@@ -219,7 +219,7 @@
       "required": ["contractVersion", "timeMs", "source", "groups"],
       "properties": {
         "contractVersion": { "$ref": "#/$defs/ContractVersion" },
-        "timeMs": { "$ref": "#/$defs/Ms", "description": "Jam monotonik pemanggil. Harus naik ketat antar panggilan." },
+        "timeMs": { "$ref": "#/$defs/Ms", "description": "Jam monotonik pemanggil. Harus naik ketat antar panggilan. Mundur melebihi dataQuality.staleAfterMs dianggap jam disetel ulang." },
         "source": { "type": "string", "enum": ["camera", "simulator", "replay"] },
         "groups": {
           "type": "array",
@@ -461,7 +461,7 @@
     "StepRejected": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Engine menolak masukan. Pemanggil mempertahankan state sebelumnya dan Controller memakai rencana baseline.",
+      "description": "Engine menolak masukan. Pemanggil mempertahankan state sebelumnya (kecuali STATE_INCOMPATIBLE: buang dan kirim null) dan Controller memakai rencana baseline.",
       "required": ["status", "contractVersion", "engineVersion", "error", "safeAction"],
       "properties": {
         "status": { "const": "rejected" },

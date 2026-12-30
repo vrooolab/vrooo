@@ -152,6 +152,10 @@ def main():
         lo, hi, base = p["greenMinMs"], p["greenMaxMs"], p["baseGreenMs"]
         if not lo <= base <= hi:
             bad("SR-05", f"{p['id']}: baseGreenMs di luar [min, max]")
+        if p.get("pedestrianGreenMinMs", 0) > base:
+            bad("SR-05", f"{p['id']}: pedestrianGreenMinMs melebihi baseGreenMs")
+        if p["yellowMs"] == 0:
+            bad("SR-05", f"{p['id']}: yellowMs tidak boleh 0")
         for k in ("greenMinMs", "greenMaxMs", "baseGreenMs"):
             if p[k] % q:
                 bad("SR-05", f"{p['id']}.{k} bukan kelipatan quantumMs")

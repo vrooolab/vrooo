@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EngineController, FixedController } from "../src/controllers.ts";
+import { EngineController, FixedController, ScheduledController } from "../src/controllers.ts";
 import { generateVehicles } from "../src/demand.ts";
 import { DEFAULT_SPECS, renderReport, runExperiment } from "../src/experiment.ts";
 import { PERFECT_PERCEPTION, PerceptionEmulator } from "../src/perception.ts";
@@ -162,6 +162,30 @@ test("simulasi: tanpa kendaraan berjalan tanpa kesalahan", () => {
   assert.equal(metrics.control.engineRejections, 0);
 });
 
+test("EngineController: State yang tidak cocok dibuang, penolakan lain mempertahankan State", () => {
+  const cfg = buildSetup(SCENARIOS[0]!, { traffic: DEFAULT_TRAFFIC }).engineConfig;
+  const c = new EngineController("A2", cfg);
+  const tick = (timeMs: number, elapsed: number, car = 0) =>
+    c.onTick(
+      {
+        contractVersion: "1.0.0",
+        timeMs,
+        source: "simulator",
+        groups: cfg.groups.map((g) => ({ groupId: g.id, queue: { car }, arrivals: { fromMs: timeMs - 1000, toMs: timeMs, counts: {} }, valid: true })),
+      },
+      { contractVersion: "1.0.0", cycleIndex: 0, cycleElapsedMs: elapsed, activePhaseId: cfg.order[0]!, stage: "green", stageElapsedMs: elapsed, completedGreensMs: {} },
+    );
+  assert.equal(tick(1000, 0).fromEngine, true);
+  const kept = c.state;
+  assert.equal(tick(2000, 1000, NaN).fromEngine, false);
+  assert.equal(c.state, kept);
+  c.state = { ...kept!, lastTimeMs: NaN };
+  assert.equal(tick(3000, 2000).fromEngine, false);
+  assert.equal(c.state, null);
+  assert.equal(tick(4000, 3000).fromEngine, true);
+  assert.deepEqual(c.stats().rejectionCodes, { OBSERVATION_INVALID: 1, STATE_INCOMPATIBLE: 1 });
+});
+
 test("simulasi: dropout persepsi memicu fallback, engine tidak crash, dan Safety tidak menolak", () => {
   const { metrics } = run("engine", 2, normal, { ...PERFECT_PERCEPTION, groupDropoutProb: 0.03 });
   assert.ok(metrics.control.fallbackPlans > 0, "diharapkan ada rencana fallback");
@@ -194,4 +218,33 @@ test("eksperimen: bentuk hasil, B0b sebagai acuan, dan laporan", () => {
   const md = renderReport("Uji", ["intro"], res, [normal]);
   assert.ok(md.includes("| B0b Fixed, Webster |"));
   assert.ok(md.includes("normal"));
+});
+
+test("jadwal Webster: satu rencana per periode pada siklus yang sama, berganti menurut jam dan keterlambatannya", () => {
+  const shift = SCENARIOS.find((s) => s.name === "shift")!;
+  const setup = buildSetup(shift, { traffic: DEFAULT_TRAFFIC, schedulePeriodMs: 1_800_000 });
+  const cfg = setup.engineConfig;
+  const total = (g: number[]) => g.reduce((a, b) => a + b, 0);
+  assert.equal(setup.scheduleGreensMs.length, 2);
+  const [first, second] = [setup.scheduleGreensMs[0]!, setup.scheduleGreensMs[1]!];
+  assert.equal(total(first), total(setup.websterGreensMs));
+  assert.equal(total(second), total(setup.websterGreensMs));
+  assert.ok(first[0]! > second[0]! && first[3]! < second[3]!, "utara dulu, lalu barat");
+
+  const greensAt = (timeMs: number, lagMs: number) => {
+    const c = new ScheduledController("B0d", cfg, setup.scheduleGreensMs, 1_800_000, lagMs);
+    const obs = { contractVersion: "1.0.0", timeMs, source: "simulator" as const, groups: [] };
+    const sig = { contractVersion: "1.0.0", cycleIndex: 0, cycleElapsedMs: 0, activePhaseId: "P1", stage: "green" as const, stageElapsedMs: 0, completedGreensMs: {} };
+    return c.onTick(obs, sig).plan.phases.map((p) => p.greenMs);
+  };
+  assert.deepEqual(greensAt(1_799_999, 0), first);
+  assert.deepEqual(greensAt(1_800_000, 0), second);
+  assert.deepEqual(greensAt(0, 600_000), first);
+  assert.deepEqual(greensAt(2_399_999, 600_000), first);
+  assert.deepEqual(greensAt(9_000_000, 600_000), second);
+
+  // Tanpa perubahan arus, jadwalnya sama dengan satu rencana.
+  const normal = buildSetup(SCENARIOS.find((s) => s.name === "normal")!, { traffic: DEFAULT_TRAFFIC, schedulePeriodMs: 1_800_000 });
+  assert.deepEqual(normal.scheduleGreensMs, [normal.websterGreensMs, normal.websterGreensMs]);
+  assert.deepEqual(buildSetup(shift, { traffic: DEFAULT_TRAFFIC }).scheduleGreensMs, []);
 });

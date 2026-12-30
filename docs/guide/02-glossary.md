@@ -101,8 +101,8 @@ Bagian ini adalah kamus. Bacalah sekilas lebih dulu, lalu kembali ke sini bila m
 |---|---|
 | **Seed** | Bilangan awal pembangkit acak. Seed yang sama menghasilkan lalu lintas yang sama persis |
 | **Common random numbers (CRN)** | Semua kontroler pada seed yang sama menghadapi kendaraan yang identik, termasuk headway pelepasan tiap kendaraan |
-| **Baseline** | Pembanding: `B0a` sama rata, `B0b` Webster, `B0c` rencana nyata di lokasi |
-| **Ablation** | Mengubah satu komponen untuk melihat pengaruhnya: A1 sampai A8 |
+| **Baseline** | Pembanding: `B0a` sama rata, `B0b` Webster, `B0c` rencana nyata di lokasi, `B0d` dan `B0e` dua jadwal Webster |
+| **Ablation** | Mengubah satu komponen untuk melihat pengaruhnya: A1 sampai A10 |
 | **Pemanasan** (*warm-up*) | Bagian awal simulasi yang dikeluarkan dari statistik (5 menit pada eksperimen, 0 pada tampilan 2D) |
 | **P95** | Persentil ke-95: 95 persen kendaraan menunggu tidak lebih lama dari angka ini |
 | **Selang kepercayaan 95 persen** | Rentang tempat rata-rata sebenarnya berada dengan keyakinan 95 persen, menurut variasi antar seed |

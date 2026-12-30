@@ -334,6 +334,8 @@ Fairness adalah objektif 2, sehingga diukur secara eksplisit.
 | `B0a` | Fixed-time, hijau dibagi sama rata, siklus `C` (pembanding lemah) |
 | `B0b` | Fixed-time, `C` dan `g_base` dari metode Webster untuk permintaan rata-rata (pembanding utama; bagian 15) |
 | `B0c` | Rencana fixed-time yang benar-benar berlaku di lokasi nyata (hanya bila data lapangan tersedia) |
+| `B0d` | Fixed-time berjadwal: satu rencana Webster per setengah jam pada siklus `C` yang sama, dengan arus tiap setengah jam yang diketahui tepat |
+| `B0e` | `B0d` yang jadwalnya berganti 10 menit terlambat |
 | `A1` | Adaptif, `N` saja (`g_req = L_start + h·N`) |
 | `A2` | Adaptif, `N + λ̂` model v1 |
 | `A3` | Adaptif, model v2 (dengan utilisasi) |
@@ -342,8 +344,10 @@ Fairness adalah objektif 2, sehingga diukur secara eksplisit.
 | `A6` | A2 dengan demand score `D_i` (pembanding DEV.md) |
 | `A7` | A2 dengan bobot seragam (`w_c = 1`), untuk mengukur nilai tambah pembobotan kelas |
 | `A8` | A2 dengan aturan alokasi `excessOverMinimum`, untuk membandingkan aturan alokasi (K12) |
+| `A9` | A2 dengan `minGreenFraction` 0,25 (bukan 0,5) |
+| `A10` | A3 dengan `minGreenFraction` 0,25; konfigurasi yang disarankan |
 
-Klaim keunggulan VROOO dinilai terhadap `B0b` (atau `B0c` bila ada); `B0a` hanya pembanding lemah. Semua konfigurasi adaptif memakai `C` yang sama dengan baseline, sehingga selisih hasil berasal dari alokasi hijau. Skenario uji mengikuti DEV.md bagian 9 (normal, padat, tidak merata, lonjakan, satu arah jauh lebih padat, perubahan di tengah fase). Setiap konfigurasi dijalankan pada permintaan lalu lintas yang identik (seed yang sama dalam simulasi) dengan beberapa replikasi. Ukuran sampel dan uji statistik `[TBD]`.
+Klaim keunggulan VROOO dinilai terhadap `B0b` (atau `B0c` bila ada); `B0a` hanya pembanding lemah. Untuk arus yang berpindah menurut jam, sebutkan juga hasilnya terhadap `B0d`. Konfigurasi yang dipilih dari sejumlah seed harus dikonfirmasi pada seed lain. Semua konfigurasi adaptif memakai `C` yang sama dengan baseline, sehingga selisih hasil berasal dari alokasi hijau. Skenario uji mengikuti DEV.md bagian 9 (normal, padat, tidak merata, lonjakan, satu arah jauh lebih padat, perubahan di tengah fase). Setiap konfigurasi dijalankan pada permintaan lalu lintas yang identik (seed yang sama dalam simulasi) dengan beberapa replikasi. Ukuran sampel dan uji statistik `[TBD]`.
 
 ---
 

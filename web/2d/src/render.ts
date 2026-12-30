@@ -1,5 +1,5 @@
-import type { LiveSimulation } from "../../simulator/src/live.ts";
-import type { Vehicle } from "../../simulator/src/types.ts";
+import type { LiveSimulation } from "../../../simulator/src/live.ts";
+import type { Vehicle } from "../../../simulator/src/types.ts";
 
 // Geometri dalam meter. Pusat persimpangan di (0, 0), sumbu y ke bawah, utara di atas. Lalu lintas kiri (Indonesia).
 const EXT = 85; // panjang lengan yang tampak (m)

@@ -1,0 +1,11 @@
+{
+  "status": "rejected",
+  "contractVersion": "1.0.0",
+  "engineVersion": "0.1.0",
+  "error": {
+    "code": "STATE_INCOMPATIBLE",
+    "message": "Rencana siklus berjalan tidak cocok dengan config. Config hanya boleh berganti di batas siklus: PL-02 jumlah 120000 != 140000; PL-08 jumlah delta -20000; jumlah hijau bukan G_total",
+    "path": "state.lastGreensMs"
+  },
+  "safeAction": "useBasePlan"
+}

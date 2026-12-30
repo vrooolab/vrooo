@@ -16,12 +16,12 @@ Bagian ini jujur tentang apa yang **belum** ada, apa yang bisa membuat hasil men
 | **Controller dan perangkat keras** | Belum ada | Prototipe Controller + Safety hanya di simulator |
 | **Komunikasi antar-perangkat dalam satu persimpangan** (satu perangkat per lengan, satu perangkat keputusan) dan **penyimpanan data** | Belum ada | Rancangan di [`../deployment.md`](../deployment.md) |
 | **Komunikasi antar-persimpangan** (koordinasi, platoon) dan daya surya | Belum ada | Di luar lingkup tahap ini |
-| **Tampilan 3D, situs publik** | Belum ada | Tampilan 2D sudah ada |
+| **Situs publik** | Belum ada | Halaman depan serta tampilan 2D dan 3D sudah ada, baru dijalankan lokal |
 | **Implementasi engine kedua (Rust)** | Belum dimulai | Golden vectors dan tes sifat sudah siap sebagai ukuran kesesuaian |
 
 ## 8.2 Batas model simulator
 
-1. **Model antrean titik dengan headway**, bukan car-following. Kendaraan tidak punya posisi fisik di dalam model, dan antrean tidak punya panjang fisik. Tampilan 2D menggambar posisi dari waktu.
+1. **Model antrean titik dengan headway**, bukan car-following. Kendaraan tidak punya posisi fisik di dalam model, dan antrean tidak punya panjang fisik. Tampilan 2D dan 3D menggambar posisi dari waktu.
 2. **Satu lajur ekuivalen per arah**, semua kendaraan lurus, tanpa pejalan kaki, tanpa gangguan seperti kendaraan mogok atau kecelakaan.
 3. **Perilaku motor** (menyelip, berkelompok di depan antrean) tidak dimodelkan. Yang ada hanya headway pelepasannya.
 4. **Parameter asumsi.** Headway, bobot kelas, start-up lost time, perpanjangan hijau, dan skenario arus belum dikalibrasi ke lokasi nyata.
@@ -51,12 +51,12 @@ Bagian ini jujur tentang apa yang **belum** ada, apa yang bisa membuat hasil men
 
 ## 8.5 Pertanyaan riset yang terbuka
 
-1. **Mengapa `A2` kalah rata-rata pada `uneven`** sementara `A1` dan `A3` menang? Hipotesis di [06, bagian 6.6](06-experiments-and-results.md) belum diuji.
+1. **Mengapa `A2` kalah rata-rata pada `uneven`** sementara `A1`, `A3`, dan `A10` menang? Hipotesis di [06, bagian 6.6](06-experiments-and-results.md) belum diuji.
 2. **Apakah bobot kelas benar-benar membantu** bila arah memiliki campuran kendaraan berbeda? Butuh skenario dan ablation baru.
 3. **Seberapa sensitif keputusan terhadap galat bobot dan derau persepsi?** `engineWeightError` dan persepsi berderau tersedia, tetapi belum dijalankan berseed.
 4. **Apakah meminimalkan estimasi tunda total** (model tunda Webster) lebih baik daripada menyamakan derajat kejenuhan? Ide ablation berikutnya.
-5. **Berapa nilai `minGreenFraction` dan `κ` yang masuk akal?** Disapu dalam eksperimen untuk membuat kurva efisiensi terhadap keadilan.
-6. **Apakah hybrid dan gap-out menambah manfaat** dibanding perencanaan di awal siklus saja (ablation A4 dan A5 di ODV)?
+5. **Berapa nilai `minGreenFraction` dan `κ` yang masuk akal?** Dua titik sudah diuji, 0,5 dan 0,25, dan 0,25 jauh lebih baik pada `shift`. Kurva lengkap efisiensi terhadap keadilan belum dibuat, dan nilai untuk lokasi nyata harus mempertimbangkan pejalan kaki.
+6. **Apakah hybrid dan gap-out menambah manfaat** dibanding perencanaan di awal siklus saja (ablation A4 dan A5 di ODV)? Keduanya mengubah hijau yang sedang berjalan, jadi tidak cocok dengan papan hitung mundur: angkanya akan melompat. Di simpang yang sudah punya papan itu, papannya dimatikan atau koreksinya berhenti sebelum hitungan mulai tampil.
 7. **Seberapa baik hasil bertahan di data nyata?** Perlu video lapangan untuk validasi persepsi dan kalibrasi `h` dan `w_c`.
 
 ## 8.6 Jalur pengembangan yang diusulkan
@@ -69,7 +69,7 @@ Urutan di bawah mengikuti ketergantungan, bukan jadwal:
 4. **Persepsi offline** pada video lapangan: ukur kesalahan hitung antrean dan kelas, kalibrasi `h` dan `w_c`, dan jadikan data sebagai masukan simulator.
 5. **Controller dan Safety** pada perangkat nyata (mikrokontroler terpisah sebagai pengawas), lampu LED di maket, uji injeksi kegagalan. Rancangan penerapan multi-perangkat (satu perangkat per lengan dan satu perangkat keputusan) ada di [`../deployment.md`](../deployment.md).
 6. **Migrasi engine ke Rust** dengan golden vectors yang sama.
-7. **Tampilan 3D dan situs publik** untuk edukasi, dengan label bahwa itu simulasi.
+7. **Situs publik** untuk edukasi, dengan label bahwa itu simulasi.
 
 ## 8.7 Bacaan lanjut
 

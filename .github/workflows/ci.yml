@@ -23,7 +23,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: engine/ts/package-lock.json
+          cache-dependency-path: |
+            engine/ts/package-lock.json
+            web/3d/package-lock.json
 
       - uses: actions/setup-python@v5
         with:
@@ -50,8 +52,20 @@ jobs:
         working-directory: simulator
         run: npm test
 
-      - name: Web, build (with typecheck)
-        working-directory: web
+      - name: Web 2D, build (with typecheck)
+        working-directory: web/2d
+        run: npm run build
+
+      - name: Web 3D, install dependencies
+        working-directory: web/3d
+        run: npm ci
+
+      - name: Web 3D, tes
+        working-directory: web/3d
+        run: npm test
+
+      - name: Web 3D, build (with typecheck)
+        working-directory: web/3d
         run: npm run build
 
       - name: Contacts, semantic check
