@@ -14,12 +14,14 @@ import type {
 import { allocateGreens } from "./allocate.ts";
 import { greenBudget, phaseBounds } from "./bounds.ts";
 import { requiredGreenMs, selectMode } from "./demand.ts";
+import { planProblems } from "./invariants.ts";
 import { round6, sum } from "./num.ts";
 import { buildPlan } from "./plan.ts";
 import { groupQueueEkv, ingest, initState } from "./state.ts";
 import {
   checkSupportedFeatures,
   checkVersion,
+  controllerRestarted,
   validateConfig,
   validateObservation,
   validateSignal,
@@ -49,7 +51,8 @@ interface Decision {
 /**
  * Satu panggilan engine. Fungsi murni: tidak membaca jam, berkas, atau jaringan,
  * dan tidak pernah melempar. Kesalahan dikembalikan sebagai StepRejected.
- * Struktur masukan dianggap sudah divalidasi terhadap JSON Schema oleh pemanggil.
+ * Struktur masukan dianggap sudah divalidasi terhadap JSON Schema oleh pemanggil. Angkanya diperiksa ulang di sini
+ * (numbers.ts), dan rencana yang melanggar invarian PL-01 sampai PL-09 tidak pernah dikembalikan.
  */
 export function step(req: StepRequest): StepResponse {
   try {
@@ -88,7 +91,15 @@ function run(req: StepRequest): StepResponse {
   const st = ing.state;
   const notes: string[] = [];
   if (ing.dataGap) notes.push("Celah data: jarak antar observasi melebihi dataQuality.staleAfterMs.");
+  if (ing.clockReset) notes.push(`Jam mundur dari ${prev!.lastTimeMs} ke ${obs.timeMs}: dianggap disetel ulang, sampel lama dibuang.`);
   if (ing.invalidGroups.length > 0) notes.push(`Grup tidak valid pada tick ini: ${ing.invalidGroups.join(", ")}.`);
+
+  if (prev !== null && controllerRestarted(prev, sig)) {
+    // Rencana lama milik siklus sebelum controller mulai ulang. Lanjut seperti cold start.
+    st.lastPlan = null;
+    st.lastGreensMs = {};
+    notes.push(`cycleIndex mundur dari ${prev.cycleIndex} ke ${sig.cycleIndex}: controller dianggap mulai ulang.`);
+  }
 
   const needsPlan = st.lastPlan === null || sig.cycleIndex !== st.cycleIndex;
   let phasesDiag: Diagnostics["phases"] = [];
@@ -107,6 +118,18 @@ function run(req: StepRequest): StepResponse {
   st.contractVersion = CONTRACT_VERSION;
   st.engineVersion = ENGINE_VERSION;
 
+  const plan = buildPlan(cfg, st);
+  const broken = planProblems(cfg, plan);
+  if (broken.length > 0) {
+    const detail = broken.join("; ");
+    if (needsPlan) return rejected({ code: "INTERNAL_ERROR", message: `Rencana baru melanggar invarian: ${detail}` });
+    return rejected({
+      code: "STATE_INCOMPATIBLE",
+      message: `Rencana siklus berjalan tidak cocok dengan config. Config hanya boleh berganti di batas siklus: ${detail}`,
+      path: "state.lastGreensMs",
+    });
+  }
+
   const diagnostics: Diagnostics = {
     groups: cfg.groups.map((g) => ({
       groupId: g.id,
@@ -121,7 +144,7 @@ function run(req: StepRequest): StepResponse {
     status: "ok",
     contractVersion: CONTRACT_VERSION,
     engineVersion: ENGINE_VERSION,
-    plan: buildPlan(cfg, st),
+    plan,
     state: st,
     diagnostics,
   };

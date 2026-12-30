@@ -1,0 +1,11 @@
+{
+  "status": "rejected",
+  "contractVersion": "1.0.0",
+  "engineVersion": "0.1.0",
+  "error": {
+    "code": "CONFIG_INVALID",
+    "message": "SR-05: P1: pedestrianGreenMinMs 30000 melebihi baseGreenMs 25000",
+    "path": "config.phases[0].pedestrianGreenMinMs"
+  },
+  "safeAction": "useBasePlan"
+}

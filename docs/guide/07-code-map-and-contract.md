@@ -122,7 +122,7 @@ step(config, state, observation, signal)  →  { status: "ok", plan, state', dia
 
 ## 7.6 Golden vectors
 
-Pasangan `*.request.json` dan `*.response.json` di [`contracts/golden/`](../../contracts/golden/) (9 kasus) ditambah contoh cold start di [`contracts/examples/`](../../contracts/examples/). Dibangkitkan oleh engine TypeScript. Tujuannya agar **implementasi lain** (rencana: Rust) bisa membuktikan bahwa ia menghasilkan keluaran yang sama untuk masukan yang sama (bilangan bulat persis sama, pecahan dengan toleransi relatif 1e-9).
+Pasangan `*.request.json` dan `*.response.json` di [`contracts/golden/`](../../contracts/golden/) (13 kasus) ditambah contoh cold start di [`contracts/examples/`](../../contracts/examples/). Dibangkitkan oleh engine TypeScript. Tujuannya agar **implementasi lain** (rencana: Rust) bisa membuktikan bahwa ia menghasilkan keluaran yang sama untuk masukan yang sama (bilangan bulat persis sama, pecahan dengan toleransi relatif 1e-9).
 
 Membangkitkan ulang (dari `engine/ts`):
 
@@ -136,8 +136,8 @@ Perubahan pada keluaran golden **harus ditinjau**, bukan diterima otomatis: ia b
 
 | Lapisan | Perintah | Isi |
 |---|---|---|
-| Engine | `cd engine/ts && npm test` | 65 tes: alokasi (termasuk sifat acak), demand, validasi, alur `step`, simulasi acak, golden |
-| Simulator | `cd simulator && npm test` | 36 tes: rng, demand, model antrean, Webster, sinyal, persepsi, kekekalan kendaraan, determinisme, `LiveSimulation`, eksperimen |
+| Engine | `cd engine/ts && npm test` | 79 tes: alokasi (termasuk sifat acak), demand, validasi, masukan rusak dan pemulihan, alur `step`, simulasi acak, golden |
+| Simulator | `cd simulator && npm test` | 38 tes: rng, demand, model antrean, Webster, sinyal, persepsi, kekekalan kendaraan, determinisme, `LiveSimulation`, eksperimen |
 | Tipe | `npm run typecheck` (di engine, simulator, atau web) | `tsc --noEmit` mode strict |
 | Skema | `python contracts/tools/validate_schema.py` | Contoh dan golden terhadap skema, plus uji negatif (butuh paket `jsonschema`) |
 | Semantik | `python contracts/tools/check_examples.py` | SR, PL, dan hitung ulang alokasi dengan implementasi Python terpisah |

@@ -1,6 +1,7 @@
 import type { Config, GroupState, Observation, Signal, State } from "./types.ts";
 import { emaAlpha, toEkv } from "./demand.ts";
 import { median, round6 } from "./num.ts";
+import { clockWasReset } from "./validate.ts";
 import { CONTRACT_VERSION, ENGINE_VERSION } from "./version.ts";
 
 const MAX_QUEUE_SAMPLES = 120;
@@ -33,6 +34,7 @@ export function initState(cfg: Config, sig: Signal): State {
 export interface IngestResult {
   state: State;
   dataGap: boolean;
+  clockReset: boolean;
   invalidGroups: string[];
 }
 
@@ -41,10 +43,12 @@ export interface IngestResult {
  * - Sampel antrean untuk median (K2), pangkas ke medianWindowMs.
  * - Jendela kedatangan dan EMA lambda-hat (DV-03, DV-04).
  * - Kualitas data dan fallback (ODV 8): grup tidak valid, lonjakan (QC-03), celah data (QC-01).
+ * - Jam yang disetel ulang diperlakukan seperti celah data, dan waktu lama di State dibuang.
  */
 export function ingest(cfg: Config, prev: State, obs: Observation): IngestResult {
   const st = structuredClone(prev);
   const t = obs.timeMs;
+  const clockReset = clockWasReset(cfg, prev, obs);
   const dataGap = st.lastTimeMs !== null && t - st.lastTimeMs > cfg.dataQuality.staleAfterMs;
   const byId = new Map(obs.groups.map((g) => [g.groupId, g] as const));
   const invalidGroups: string[] = [];
@@ -53,10 +57,14 @@ export function ingest(cfg: Config, prev: State, obs: Observation): IngestResult
     const og = byId.get(g.id)!;
     const gs = st.groups[g.id]!;
 
-    if (dataGap) {
+    if (dataGap || clockReset) {
       gs.queueSamples = [];
       gs.arrivalWindowStartMs = null;
       gs.arrivalWindowEkv = 0;
+    }
+    if (clockReset) {
+      gs.validSinceMs = null;
+      gs.invalidSinceMs = null;
     }
     const cutoff = t - cfg.queue.medianWindowMs;
     gs.queueSamples = gs.queueSamples.filter((s) => s.timeMs >= cutoff);
@@ -101,11 +109,11 @@ export function ingest(cfg: Config, prev: State, obs: Observation): IngestResult
     }
   }
 
-  // Fallback (ODV 8): aktif bila ada grup tidak valid atau celah data. Keluar setelah recoverMs data valid.
-  const anyInvalid = invalidGroups.length > 0 || dataGap;
+  // Fallback (ODV 8): aktif bila ada grup tidak valid, celah data, atau jam disetel ulang. Keluar setelah recoverMs data valid.
+  const anyInvalid = invalidGroups.length > 0 || dataGap || clockReset;
   const fb = st.fallback;
   if (anyInvalid) {
-    if (!fb.active) fb.sinceMs = t;
+    if (!fb.active || clockReset) fb.sinceMs = t;
     fb.active = true;
     fb.recoveringSinceMs = null;
   } else if (fb.active) {
@@ -118,7 +126,7 @@ export function ingest(cfg: Config, prev: State, obs: Observation): IngestResult
   }
 
   st.lastTimeMs = t;
-  return { state: st, dataGap, invalidGroups };
+  return { state: st, dataGap, clockReset, invalidGroups };
 }
 
 /** N_i: median sampel antrean dalam jendela (K2). 0 bila belum ada sampel. */

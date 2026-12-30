@@ -48,6 +48,7 @@ Pemanggil ─────────Config, State──────┘         
 5. **Fase dan kelompok adalah data** (K1). Tidak ada N, S, E, W di dalam kode engine.
 6. **Ketat.** Semua objek `additionalProperties: false`. Kesalahan ketik terdeteksi, bukan diabaikan.
 7. **Engine hanya mengusulkan.** Controller memeriksa ulang rencana (min green, kuning, all-red, konflik) dan yang menyalakan lampu.
+8. **Satu masukan buruk tidak boleh berakibat selamanya.** Penolakan hanya untuk hal yang pulih sendiri atau memang harus diperbaiki pemanggil (bagian 3a).
 
 ## 3. Versi
 
@@ -66,16 +67,25 @@ Engine tidak pernah melempar exception ke pemanggil. Ia mengembalikan `StepRejec
 | Kode | Arti |
 |---|---|
 | `CONTRACT_VERSION_UNSUPPORTED` | Versi kontrak tidak didukung |
-| `CONFIG_INVALID` | Melanggar aturan SR di bawah |
+| `CONFIG_INVALID` | Angka tidak sah, atau melanggar aturan SR di bawah |
 | `CONFIG_INFEASIBLE` | Tidak ada alokasi yang memenuhi semua batas (ODV 6.3 langkah 1) |
-| `OBSERVATION_INVALID` | Grup atau kelas tak dikenal, interval kedatangan tidak masuk akal |
-| `SIGNAL_INVALID` | Fase aktif tak dikenal, dan sejenisnya |
-| `STATE_INCOMPATIBLE` | State tidak cocok dengan versi atau Config |
-| `TIME_NOT_MONOTONIC` | `timeMs` tidak naik |
+| `OBSERVATION_INVALID` | Angka tidak sah, grup atau kelas tak dikenal, interval kedatangan tidak masuk akal |
+| `SIGNAL_INVALID` | Angka tidak sah, fase aktif tak dikenal, atau `cycleIndex` mundur satu (pesan terlambat) |
+| `STATE_INCOMPATIBLE` | State rusak, atau tidak cocok dengan versi atau Config. Termasuk Config yang berganti di tengah siklus sehingga rencana berjalan tidak lagi memenuhi `PL-01` sampai `PL-09` |
+| `TIME_NOT_MONOTONIC` | `timeMs` sama, atau mundur paling banyak `dataQuality.staleAfterMs` (pesan terlambat) |
 | `FEATURE_NOT_IMPLEMENTED` | Fitur ada di kontrak tetapi belum diimplementasikan engine (mis. hybrid, gap-out) |
 | `INTERNAL_ERROR` | Kesalahan tak terduga di dalam engine. Engine tetap tidak melempar |
 
-Saat ditolak, pemanggil mempertahankan `State` sebelumnya dan Controller memakai `baseGreenMs`. Data yang tidak valid (`valid: false`, observasi basi) **bukan** penolakan: engine mengembalikan `Plan` dengan `fallback: true`.
+Saat ditolak, pemanggil mempertahankan `State` sebelumnya dan Controller memakai `baseGreenMs`. **Kecuali `STATE_INCOMPATIBLE`:** State itu bisa ditolak terus, jadi pemanggil membuangnya dan mengirim `state: null` pada panggilan berikutnya. Data yang tidak valid (`valid: false`, observasi basi) **bukan** penolakan: engine mengembalikan `Plan` dengan `fallback: true`.
+
+**Angka diperiksa engine.** Struktur pesan tetap divalidasi pemanggil terhadap skema, tetapi semua angka diperiksa ulang engine terhadap batas skema (NaN, tak hingga, negatif, pecahan pada bidang bilangan bulat). Rencana yang melanggar `PL-01` sampai `PL-09` tidak pernah dikembalikan.
+
+**Pemulihan setelah jam atau controller mulai ulang.** Dua keadaan ini tidak ditolak, karena State lama yang dipertahankan akan membuatnya ditolak selamanya:
+
+| Keadaan | Yang dilakukan engine |
+|---|---|
+| `timeMs` mundur lebih dari `staleAfterMs` (jam disetel ulang, atau satu `timeMs` sebelumnya melompat jauh ke depan) | Sampel dan waktu lama di State dibuang, fallback aktif, pulih setelah `recoverMs`. Rencana siklus berjalan tetap |
+| `cycleIndex` mundur lebih dari satu (controller mulai ulang) | Seperti cold start: di tengah siklus memakai baseline sampai siklus berikutnya |
 
 ## 4. Aturan semantik (tidak bisa dinyatakan JSON Schema)
 
@@ -89,7 +99,7 @@ Diperiksa engine sebelum menghitung (`validateConfig`) dan oleh `tools/check_exa
 | `SR-02` | Setiap id grup di fase ada di `groups`. v1: tiap grup dilayani tepat satu fase |
 | `SR-03` | `order` adalah permutasi dari seluruh id fase |
 | `SR-04` | `G_total = cycleMs − Σ(yellowMs + allRedMs) > 0`, dan `cycleMs` kelipatan `quantumMs` |
-| `SR-05` | Per fase: `greenMinMs ≤ baseGreenMs ≤ greenMaxMs`, semuanya kelipatan `quantumMs`. Bila ada, `greenMinDensityMs ≤ greenMaxDensityMs` |
+| `SR-05` | Per fase: `greenMinMs ≤ baseGreenMs ≤ greenMaxMs`, semuanya kelipatan `quantumMs`. Bila ada, `greenMinDensityMs ≤ greenMaxDensityMs` dan `pedestrianGreenMinMs ≤ baseGreenMs` (baseline adalah rencana fallback, jadi harus aman dengan sendirinya). `yellowMs > 0` |
 | `SR-06` | `Σ min ≤ G_total ≤ Σ max`, untuk batas normal dan batas kepadatan |
 | `SR-07` | `Σ baseGreenMs = G_total` |
 | `SR-08` | `density.enterEkv > density.exitEkv` |
@@ -100,7 +110,7 @@ Diperiksa engine sebelum menghitung (`validateConfig`) dan oleh `tools/check_exa
 
 | ID | Aturan |
 |---|---|
-| `SR-11` | Himpunan grup observation sama dengan config. Kunci kelas ada di `classes`. `arrivals.toMs > fromMs` dan `toMs ≤ timeMs`. Lajur `signalFree` sudah dikeluarkan Perception |
+| `SR-11` | Himpunan grup observation sama dengan config. Kunci kelas ada di `classes`, dan kelas yang tidak disebut dihitung 0. Kamera yang tidak bisa menghitung harus mengirim `valid: false`, bukan hitungan kosong. `arrivals.toMs > fromMs` dan `toMs ≤ timeMs`. Lajur `signalFree` sudah dikeluarkan Perception |
 | `SR-12` | `activePhaseId` dan kunci `completedGreensMs` adalah id fase yang dikenal |
 
 **Plan (invarian keluaran)**
@@ -127,7 +137,7 @@ Simulator dan Perception mengeluarkan `Observation` yang sama. Perbedaannya hany
 
 Saat engine dimigrasikan ke Rust, kedua versi harus menghasilkan keluaran yang sama untuk masukan yang sama.
 
-- **Golden test vector** = pasangan `*.request.json` dan `*.response.json` yang dihasilkan oleh **engine referensi TypeScript**. Ada 9 kasus di `golden/` (warm start, tengah siklus, fallback, kepadatan tinggi, model V2 jenuh, aturan alternatif, cold start di tengah siklus, dan dua penolakan), ditambah cold start di `examples/`. Dibangkitkan ulang dengan `node scripts/generate-golden.ts` dari `engine/ts`. Perubahan pada keluaran golden harus ditinjau, bukan diterima otomatis.
+- **Golden test vector** = pasangan `*.request.json` dan `*.response.json` yang dihasilkan oleh **engine referensi TypeScript**. Ada 13 kasus di `golden/` (warm start, tengah siklus, fallback, kepadatan tinggi, model V2 jenuh, aturan alternatif, cold start di tengah siklus, jam disetel ulang, controller mulai ulang, dan empat penolakan), ditambah cold start di `examples/`. Dibangkitkan ulang dengan `node scripts/generate-golden.ts` dari `engine/ts`. Perubahan pada keluaran golden harus ditinjau, bukan diterima otomatis.
 - Golden vectors membuktikan bahwa implementasi lain konsisten dengan engine referensi. Kebenaran keputusan lalu lintasnya sendiri belum teruji.
 - Bilangan bulat (durasi) harus sama persis. Bilangan pecahan dibandingkan dengan toleransi relatif (usulan `1e-9`).
 - Pembangkit tipe dari skema bisa dipakai (mis. `json-schema-to-typescript` untuk TypeScript, `typify` atau sejenisnya untuk Rust). Kecocokannya dengan skema ini belum saya periksa.
@@ -137,7 +147,7 @@ Saat engine dimigrasikan ke Rust, kedua versi harus menghasilkan keluaran yang s
 - Kelompok dilayani tepat satu fase per siklus (`SR-02`). Belok kanan terproteksi (satu kelompok, beberapa fase) belum didukung oleh batas fairness.
 - Fase pedestrian: bidang `pedestrianGreenMinMs` ada, nilainya 0 di v1 (K9).
 - Aturan pembagian hijau dipilih lewat `demand.allocationRule` (ODV 6.3, K12). Pembulatan ke `quantumMs` memakai largest remainder dengan seri diputus berdasarkan `order`. Keduanya harus identik di semua implementasi.
-- Struktur `Config` hanya berganti di batas siklus. Pesan khusus untuk pergantian `Config` belum ada.
+- `Config` hanya berganti di batas siklus. Bila berganti di tengah siklus dan rencana berjalan jadi melanggar batas, engine menolak dengan `STATE_INCOMPATIBLE`. All-red 0 diterima, jadi kecukupan waktu pengosongan (`PR-03`) tanggung jawab pembuat `Config`. Pesan khusus untuk pergantian `Config` belum ada.
 - Format pesan pada kabel (kemasan biner, bingkai LoRa, dan lain-lain) belum ditetapkan. Kontrak ini hanya mendefinisikan isi logisnya.
 - Engine 0.1.0 belum mengimplementasikan hybrid dan gap-out. `hybrid.enabled` atau `hybrid.gapOut.enabled` bernilai true ditolak dengan `FEATURE_NOT_IMPLEMENTED`.
 - `Config` dikirim penuh pada tiap panggilan. Untuk lintas proses yang sering, bisa dioptimalkan nanti (mis. rujukan `configId` dan hash).

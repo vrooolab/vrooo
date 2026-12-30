@@ -28,7 +28,7 @@ const names = readdirSync(CONTRACTS_DIR + "golden")
   .sort();
 
 test("ada golden vectors", () => {
-  assert.ok(names.length >= 9, `hanya ${names.length} kasus golden`);
+  assert.ok(names.length >= 13, `hanya ${names.length} kasus golden`);
 });
 
 for (const name of names) {
@@ -52,6 +52,14 @@ test("golden: status yang diharapkan per kasus", () => {
   assert.ok(infeasible.status === "rejected" && infeasible.error.code === "CONFIG_INFEASIBLE");
   const time = status("rejected-time-not-monotonic");
   assert.ok(time.status === "rejected" && time.error.code === "TIME_NOT_MONOTONIC");
+  const clock = status("clock-reset-mid-cycle");
+  assert.ok(clock.status === "ok" && clock.state.fallback.active && clock.state.lastTimeMs === 5000);
+  const restart = status("controller-restart-mid-cycle");
+  assert.ok(restart.status === "ok" && restart.plan.cycleIndex === 0);
+  const swapped = status("rejected-config-changed-mid-cycle");
+  assert.ok(swapped.status === "rejected" && swapped.error.code === "STATE_INCOMPATIBLE");
+  const ped = status("rejected-pedestrian-over-baseline");
+  assert.ok(ped.status === "rejected" && ped.error.code === "CONFIG_INVALID");
   const mid = status("mid-cycle-committed-plan");
   assert.ok(mid.status === "ok" && mid.diagnostics.phases.length === 0);
 });

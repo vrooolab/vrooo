@@ -9,12 +9,12 @@ Engine dipanggil **sekali per detik** (1 Hz) dengan empat masukan: `config`, `st
 | # | Langkah | Fungsi | Bila gagal |
 |---|---|---|---|
 | 1 | Periksa versi kontrak. Mayor harus 1, minor tidak boleh lebih baru dari engine | `checkVersion` | Ditolak `CONTRACT_VERSION_UNSUPPORTED` |
-| 2 | Validasi masukan: konfigurasi (SR-01 sampai SR-10), fitur yang belum ada (hybrid dan gap-out), observasi (SR-11), signal (SR-12), kecocokan state dan waktu yang harus naik | `validateConfig`, `checkSupportedFeatures`, `validateObservation`, `validateSignal`, `validateState` | Ditolak, dengan kode dan jalur bidang yang bermasalah |
+| 2 | Validasi masukan: semua angka, konfigurasi (SR-01 sampai SR-10), fitur yang belum ada (hybrid dan gap-out), observasi (SR-11), signal (SR-12), kecocokan state dan waktu yang harus naik | `validateConfig`, `checkSupportedFeatures`, `validateObservation`, `validateSignal`, `validateState` | Ditolak, dengan kode dan jalur bidang yang bermasalah |
 | 3 | **Serap observasi** ke State: sampel antrean, jendela kedatangan dan `λ̂`, kualitas data, status fallback | `ingest` | Data buruk tidak menolak, tetapi mengaktifkan fallback |
 | 4 | Tentukan apakah perlu merencanakan: `lastPlan` kosong, atau `cycleIndex` berubah | di `run` | |
 | 5 | **Putuskan** rencana (hanya bila langkah 4 ya) | `decide` | |
 | 6 | Bila adaptif: `N_i` median, mode kepadatan, `T_p`, `g_req`, batas efektif, alokasi, pembulatan | `adaptiveDecision` | `CONFIG_INFEASIBLE` bila batas tidak layak |
-| 7 | Simpan hasil ke State dan susun `Plan` | `buildPlan` | |
+| 7 | Simpan hasil ke State, susun `Plan`, dan periksa PL-01 sampai PL-09 | `buildPlan`, `planProblems` | Ditolak `STATE_INCOMPATIBLE` bila `Config` berganti di tengah siklus |
 | 8 | Kembalikan `{ plan, state, diagnostics }` | | |
 
 Bila langkah 4 menjawab **tidak** (tick di tengah siklus), engine tetap menyerap observasi (langkah 3) tetapi mengembalikan **rencana yang sudah diputuskan** pada awal siklus. Rencana tidak berubah di tengah siklus pada versi ini.
@@ -168,6 +168,8 @@ Contoh urutan **(dari tes `step.test.ts`)**, `recoverMs` = 10 s:
 
 Aturan inti: **perpindahan hanya berlaku pada batas siklus**. Rencana yang sedang berjalan tidak dibongkar di tengah siklus. Pada rencana fallback, `mode` selalu `normal` dan hijau sama dengan `baseGreenMs`.
 
+Jam yang mundur lebih dari `staleAfterMs` diperlakukan sama seperti celah data: sampel lama dibuang, fallback aktif, lalu pulih setelah `recoverMs`. Bila `cycleIndex` mundur lebih dari satu, controller dianggap mulai ulang dan engine mengikuti cabang cold start.
+
 ## 3.5 Bila konfigurasi tidak layak: ditolak
 
 Contoh: semua fase diberi `greenMinDensityMs = 30 s`. Jumlah minimum 120 s melebihi anggaran 100 s. Engine mengembalikan:
@@ -176,7 +178,7 @@ Contoh: semua fase diberi `greenMinDensityMs = 30 s`. Jumlah minimum 120 s meleb
 { "status": "rejected", "error": { "code": "CONFIG_INFEASIBLE", "message": "SR-10: mode highDensity: ...", "path": "config.phases" }, "safeAction": "useBasePlan" }
 ```
 
-Engine **tidak pernah melempar exception**. Pemanggil mempertahankan State sebelumnya, dan Controller memakai rencana baseline. Daftar kode kesalahan ada di [`contracts/README.md`](../../contracts/README.md).
+Engine **tidak pernah melempar exception**. Pemanggil mempertahankan State sebelumnya (kecuali `STATE_INCOMPATIBLE`, yang State-nya dibuang), dan Controller memakai rencana baseline. Daftar kode kesalahan ada di [`contracts/README.md`](../../contracts/README.md).
 
 ## 3.6 Dari sisi Controller dan lampu
 
