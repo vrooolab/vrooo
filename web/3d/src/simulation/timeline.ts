@@ -3,10 +3,22 @@ import { SNAPSHOT_MS } from "../sim/recording.ts";
 
 export type TimelineMetric = "queue" | "wait";
 
+export interface TimelineMarker {
+  startMs: number;
+  endMs?: number;
+  label: string;
+  compactLabel: string;
+  jumpMs: number;
+  chipLabel: string;
+}
+
 const COLORS = ["#d9cbb0", "#25c26e"] as const; // sama dengan --fixed dan --adaptive
 const INK = "#8f97a2";
 const GRID = "rgba(255, 255, 255, 0.11)";
 const PLAYHEAD = "#f0c22e";
+const MARKER_LINE = "rgba(240, 194, 46, 0.52)";
+const MARKER_BAND = "rgba(240, 194, 46, 0.10)";
+const MARKER_TEXT = "#f6d768";
 const PAD_T = 14;
 const PAD_B = 18;
 
@@ -30,6 +42,8 @@ export class Timeline {
   private time = 0;
   private hover: number | null = null;
   private metric: TimelineMetric = "queue";
+  private marker: TimelineMarker | null = null;
+  private markerBox: { x: number; y: number; w: number; h: number } | null = null;
   private onSeek: (t: number) => void;
 
   constructor(root: HTMLElement, onSeek: (t: number) => void) {
@@ -43,16 +57,37 @@ export class Timeline {
       const r = this.root.getBoundingClientRect();
       return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * this.duration;
     };
+    const isInMarker = (e: PointerEvent): boolean => {
+      if (this.marker === null || this.markerBox === null) return false;
+      const r = this.root.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const b = this.markerBox;
+      return x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4;
+    };
     root.addEventListener("pointerdown", (e) => {
+      if (this.marker !== null && isInMarker(e)) {
+        this.hover = null;
+        this.onSeek(this.marker.jumpMs);
+        return;
+      }
       root.setPointerCapture(e.pointerId);
       this.onSeek(timeOf(e));
     });
     root.addEventListener("pointermove", (e) => {
+      if (isInMarker(e) && !root.hasPointerCapture(e.pointerId)) {
+        this.hover = null;
+        this.root.style.cursor = "pointer";
+        this.draw();
+        return;
+      }
+      this.root.style.cursor = "";
       this.hover = timeOf(e);
       if (root.hasPointerCapture(e.pointerId)) this.onSeek(this.hover);
       this.draw();
     });
     root.addEventListener("pointerleave", () => {
+      this.root.style.cursor = "";
       this.hover = null;
       this.draw();
     });
@@ -65,9 +100,10 @@ export class Timeline {
     });
   }
 
-  setData(recs: [Recording, Recording], names: [string, string], metric: TimelineMetric): void {
+  setData(recs: [Recording, Recording], names: [string, string], metric: TimelineMetric, marker: TimelineMarker | null = null): void {
     this.metric = metric;
     this.names = names;
+    this.marker = marker;
     this.duration = recs[0].durationMs;
     this.series = recs.map((r) => r.snapshots.map((s) => (metric === "queue" ? s.queueNow : s.meanWaitS))) as [number[], number[]];
     this.root.setAttribute("aria-valuemax", String(this.duration / 1000));
@@ -109,6 +145,48 @@ export class Timeline {
       ctx.lineTo(w, y);
       ctx.stroke();
     }
+
+    // Penanda momen kritis khusus skenario (shift / surge) di belakang kurva.
+    if (this.marker !== null) {
+      const m = this.marker;
+      const x1 = X(m.startMs);
+      ctx.save();
+      if (m.endMs !== undefined) {
+        const x2 = X(m.endMs);
+        ctx.fillStyle = MARKER_BAND;
+        ctx.fillRect(x1, PAD_T, x2 - x1, ih);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x1, PAD_T, x2 - x1, ih);
+        ctx.clip();
+        ctx.strokeStyle = "rgba(240, 194, 46, 0.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let hx = x1 - ih; hx < x2 + ih; hx += 10) {
+          ctx.moveTo(hx, PAD_T + ih);
+          ctx.lineTo(hx + ih, PAD_T);
+        }
+        ctx.stroke();
+        ctx.restore();
+        ctx.strokeStyle = MARKER_LINE;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x1) + 0.5, PAD_T);
+        ctx.lineTo(Math.round(x1) + 0.5, PAD_T + ih);
+        ctx.moveTo(Math.round(x2) + 0.5, PAD_T);
+        ctx.lineTo(Math.round(x2) + 0.5, PAD_T + ih);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = MARKER_LINE;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(Math.round(x1) + 0.5, PAD_T);
+        ctx.lineTo(Math.round(x1) + 0.5, PAD_T + ih);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     ctx.textBaseline = "alphabetic";
     for (let m = 0; m <= 60; m += w < 480 ? 20 : 10) {
       ctx.textAlign = m === 0 ? "left" : m === 60 ? "right" : "center";
@@ -144,6 +222,35 @@ export class Timeline {
     ctx.beginPath();
     ctx.arc(Math.min(w - 5, Math.max(5, px)), 6, 5, 0, Math.PI * 2);
     ctx.fill();
+
+    // Label penanda digambar di atas kurva dan garis playhead dengan latar solid gelap agar selalu terbaca.
+    if (this.marker !== null) {
+      const m = this.marker;
+      const anchorX = m.endMs !== undefined ? X((m.startMs + m.endMs) / 2) : X(m.startMs);
+      const label = w < 520 ? m.compactLabel : m.label;
+      ctx.font = '500 11px "Plus Jakarta Sans Variable", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const boxW = tw + 10;
+      const boxH = 16;
+      const boxX = Math.min(w - boxW - 4, Math.max(4, m.endMs !== undefined ? anchorX - boxW / 2 : anchorX + 6));
+      const boxY = PAD_T + 4;
+      this.markerBox = { x: boxX, y: boxY, w: boxW, h: boxH };
+      ctx.fillStyle = "rgba(18, 21, 24, 0.94)";
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 4);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(240, 194, 46, 0.48)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = MARKER_TEXT;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, boxX + 5, boxY + boxH / 2 + 0.5);
+      ctx.font = '12px "Plus Jakarta Sans Variable", sans-serif';
+      ctx.textBaseline = "alphabetic";
+    } else {
+      this.markerBox = null;
+    }
 
     if (this.hover === null || this.series[0].length === 0) {
       this.tip.hidden = true;
