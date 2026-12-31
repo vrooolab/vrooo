@@ -13,7 +13,9 @@ import { GREEN_LIMITS, LiveWorld } from "../sim/live-world.ts";
 import type { ClassId } from "../sim/live-world.ts";
 import type { Track } from "../sim/recording.ts";
 import { cycleIndexAt, lightAt, planAt, queueAt } from "../sim/replay.ts";
+import { attachDialog, closeDialog } from "../ui/dialog.ts";
 import { PlanBar } from "../ui/plan-bar.ts";
+import { attachSlidingPill } from "../ui/segmented.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -98,16 +100,31 @@ function setPlaying(on: boolean): void {
 function drawVerdict(): void {
   const [a, b] = [world.waits(0), world.waits(1)];
   const el = $("verdict");
+  const delta1 = $("delta-1");
+  $("jump-cycle").hidden = world.now >= world.cycleMs;
   if (a.vehicles < 5) {
+    delta1.hidden = true;
     el.replaceChildren("Klik jalan di gambar untuk memasukkan kendaraan. ", small("Kendaraan yang sama masuk ke kedua simpang."));
     return;
   }
   if (Math.abs(a.meanS - b.meanS) < 0.05 && a.passed === b.passed) {
+    delta1.hidden = true;
     const left = Math.ceil((world.cycleMs - (world.now % world.cycleMs)) / 1000);
-    el.replaceChildren("Sejauh ini kedua lampu sama. ", small(`Lampu adaptif membagi ulang hijaunya di awal siklus berikutnya, ${left} detik lagi.`));
+    const note =
+      world.now < world.cycleMs
+        ? `Lampu adaptif membagi ulang hijaunya di awal siklus berikutnya, ${left} detik lagi.`
+        : "Rencana adaptif sudah aktif; selisih tunggu mulai terlihat setelah jatah hijau lampu tetap habis.";
+    el.replaceChildren("Sejauh ini kedua lampu sama. ", small(note));
     return;
   }
   const pct = a.meanS < 0.5 ? 0 : ((b.meanS - a.meanS) / a.meanS) * 100;
+  if (a.meanS < 0.5 || Math.abs(pct) < 1) {
+    delta1.hidden = true;
+  } else {
+    delta1.hidden = false;
+    delta1.dataset.kind = pct < 0 ? "better" : "worse";
+    delta1.textContent = `${pct < 0 ? "−" : "+"}${Math.abs(pct).toFixed(0)}%`;
+  }
   const text =
     Math.abs(pct) < 1
       ? "Sejauh ini rata-rata tunggu di kedua lampu setara."
@@ -141,6 +158,34 @@ $("arms").append(
 );
 choice("kind", (v) => (kind = v as ClassId | "mix"));
 choice("count", (v) => (count = Number(v)));
+attachSlidingPill($("kind"));
+attachSlidingPill($("count"));
+
+$("preset-north").addEventListener("click", () => {
+  const burst: [string, number][] = [
+    ["N", 26],
+    ["S", 2],
+    ["E", 2],
+    ["W", 2],
+  ];
+  let skipped = 0;
+  for (const [arm, n] of burst) {
+    for (let i = 0; i < n; i++) {
+      if (!world.spawn(arm, world.randomClass())) skipped++;
+    }
+  }
+  if (skipped > 0) toast(`Sebagian jalan penuh, jadi ${skipped} kendaraan tidak bisa masuk.`);
+  if (!playing) setPlaying(true);
+  refresh();
+});
+
+$("jump-cycle").addEventListener("click", () => {
+  if (world.now >= world.cycleMs) return;
+  const target = world.cycleMs + 500;
+  while (world.now < target) world.advance(Math.min(250, target - world.now));
+  if (!playing) setPlaying(true);
+  refresh();
+});
 
 const armUnder = (e: PointerEvent) => {
   if (e.target !== stageEl && (e.target as HTMLElement).id !== "scene") return null;
@@ -173,6 +218,7 @@ choice("views", (v) => {
   stageEl.dataset.view = v;
   stage?.resize();
 });
+attachSlidingPill($("views"));
 const lookEl = stageEl.querySelector<HTMLElement>(".look")!;
 for (const type of ["pointerdown", "wheel"]) lookEl.addEventListener(type, (e) => e.stopPropagation());
 
@@ -188,16 +234,23 @@ window.addEventListener("keydown", (e) => {
 
 // ---- Durasi lampu tetap ----
 const dialog = $<HTMLDialogElement>("greens");
-const inputs = ARMS.map((a) => {
+attachDialog(dialog);
+const inputs = ARMS.map((a, i) => {
   const row = document.createElement("div");
   row.innerHTML = `<label for="green-${a.id}">${a.name}</label><input id="green-${a.id}" type="range" min="${GREEN_LIMITS.min}" max="${GREEN_LIMITS.max}"><output for="green-${a.id}"></output>`;
   $("greens-rows").append(row);
   const input = row.querySelector("input")!;
+  if (i === 0) input.autofocus = true;
   input.addEventListener("input", showGreens);
   return { input, out: row.querySelector("output")! };
 });
 function showGreens(): void {
-  for (const { input, out } of inputs) out.textContent = `${input.value} dtk`;
+  for (const { input, out } of inputs) {
+    out.textContent = `${input.value} dtk`;
+    const pct = ((Number(input.value) - GREEN_LIMITS.min) / (GREEN_LIMITS.max - GREEN_LIMITS.min)) * 100;
+    input.style.setProperty("--at", `${pct}%`);
+    input.setAttribute("aria-valuetext", `${input.value} detik`);
+  }
   const total = inputs.reduce((s, { input }) => s + Number(input.value), 0);
   $("greens-cycle").textContent = `Satu siklus ${total + (arms.length * (DEFAULT_TRAFFIC.yellowMs + DEFAULT_TRAFFIC.allRedMs)) / 1000} detik, termasuk kuning dan jeda merah.`;
 }
@@ -206,11 +259,11 @@ $("greens-open").addEventListener("click", () => {
   showGreens();
   dialog.showModal();
 });
-$("greens-close").addEventListener("click", () => dialog.close());
+$("greens-close").addEventListener("click", () => void closeDialog(dialog));
 $("greens-form").addEventListener("submit", (e) => {
   e.preventDefault();
   greens = inputs.map(({ input }) => Number(input.value));
-  dialog.close();
+  void closeDialog(dialog);
   restart();
 });
 

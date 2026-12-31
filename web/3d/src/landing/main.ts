@@ -9,6 +9,7 @@ import { Recorder } from "../sim/client.ts";
 import type { Recording, Track } from "../sim/recording.ts";
 import { cycleIndexAt, lightAt, planAt, queueAt } from "../sim/replay.ts";
 import { PlanBar } from "../ui/plan-bar.ts";
+import { attachSlidingPill } from "../ui/segmented.ts";
 import { adaptivePlan, fixedPlan, leftBehind, phaseGroups } from "./demo.ts";
 import { RESULTS } from "./results.ts";
 
@@ -18,10 +19,15 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 const WIDE_PX = 900;
 const wide = () => window.innerWidth > WIDE_PX;
 
-// Navbar: tanpa latar saat di puncak halaman, berubah menjadi pill saat digulir.
+// Navbar: tanpa latar saat di puncak halaman, berubah menjadi pill dengan garis progres saat digulir.
 const topShell = $("top-shell");
-const syncNav = () => topShell.classList.toggle("scrolled", window.scrollY > 24);
+const syncNav = () => {
+  topShell.classList.toggle("scrolled", window.scrollY > 24);
+  const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  topShell.style.setProperty("--scroll", String(Math.min(1, Math.max(0, window.scrollY / max))));
+};
 window.addEventListener("scroll", syncNav, { passive: true });
+window.addEventListener("resize", syncNav, { passive: true });
 syncNav();
 
 // Tombol, klik di luar, dan Esc sudah ditangani browser lewat popover. Memilih tautan juga menutup menu.
@@ -234,6 +240,7 @@ function updateDemo(preset: string | null): void {
           : `Kali ini lampu adaptif meloloskan ${b - a} mobil lebih sedikit.`;
 }
 for (const b of $("demo-presets").querySelectorAll<HTMLButtonElement>("button")) b.addEventListener("click", () => updateDemo(b.dataset.preset!));
+attachSlidingPill($("demo-presets"));
 updateDemo("north");
 
 // ---- Hasil ----
@@ -258,6 +265,6 @@ for (const r of RESULTS) {
   row.innerHTML =
     `<th scope="row"><b>${r.title}</b><span>${r.detail}</span></th>` +
     `<td class="track"><div class="rail"></div>${gridLines}<div class="axis" style="left:${at0}%"></div><div class="mark ${kind}" style="left:${from}%;width:${to - from}%"></div></td>` +
-    `<td class="verdict" data-kind="${kind}"><b>${verdict}</b><span>${num(r.fixedS)} menjadi ${num(r.adaptiveS)} detik</span></td>`;
+    `<td class="verdict" data-kind="${kind}"><b>${verdict}</b><span>${num(r.fixedS)} menjadi ${num(r.adaptiveS)} detik</span><a class="result-link" href="simulation/?scenario=${r.id}">Lihat di 3D</a></td>`;
   $("result-rows").append(row);
 }

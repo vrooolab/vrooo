@@ -13,16 +13,25 @@
     <nav class="pages" aria-label="Pindah halaman">
       <a href="../">Beranda</a>
       <a href="../playground/">Playground</a>
+      <a href="./" aria-current="page">Simulasi</a>
     </nav>
     <button id="settings-toggle" class="quiet" type="button" aria-expanded="false" aria-controls="settings">Atur</button>
     <form id="settings" class="settings" aria-label="Pengaturan simulasi">
-      <label>Skenario <select id="scenario"></select></label>
-      <label>Kiri <select id="spec-0"></select></label>
-      <label>Kanan <select id="spec-1"></select></label>
+      <label>Skenario <select id="scenario" name="scenario"></select></label>
+      <label>Kiri <select id="spec-0" name="spec-0"></select></label>
+      <label>Kanan <select id="spec-1" name="spec-1"></select></label>
       <label>Sensor
-        <select id="perception"><option value="perfect">Sempurna</option><option value="noisy">Berderau</option></select>
+        <select id="perception" name="perception"><option value="perfect">Sempurna</option><option value="noisy">Berderau</option></select>
       </label>
-      <label>Seed <input id="seed" type="number" min="1" max="9999" value="1" inputmode="numeric"></label>
+      <div class="seed-field">
+        <label for="seed">Seed</label>
+        <div class="stepper">
+          <button type="button" id="seed-dec" class="step-btn" aria-label="Kurangi seed">−</button>
+          <input id="seed" name="seed" type="number" min="1" max="9999" value="1" inputmode="numeric" aria-label="Seed simulasi">
+          <button type="button" id="seed-inc" class="step-btn" aria-label="Tambah seed">+</button>
+          <button type="button" id="seed-rand" class="step-rand" aria-label="Pilih seed acak" title="Pilih seed acak">Acak</button>
+        </div>
+      </div>
     </form>
     <button id="about-open" class="quiet" type="button">Rincian<span class="wide"> dan batas model</span></button>
   </header>
@@ -34,7 +43,7 @@
       <div class="view"><div class="plan" id="plan-0"></div></div>
     </section>
     <section class="pane" aria-labelledby="name-1">
-      <div class="sign"><div><h2 class="key key-1" id="name-1"></h2><p class="spec" id="spec-name-1"></p><p class="stat" id="stat-1"></p></div></div>
+      <div class="sign"><div><h2 class="key key-1" id="name-1"></h2><span class="delta-badge" id="delta-1" hidden></span><p class="spec" id="spec-name-1"></p><p class="stat" id="stat-1"></p></div></div>
       <div class="view"><div class="plan" id="plan-1"></div></div>
     </section>
 
@@ -43,9 +52,9 @@
         <button type="button" data-value="left">Kiri</button><button type="button" data-value="both" aria-pressed="true">Keduanya</button><button type="button" data-value="right">Kanan</button>
       </div>
       <label class="sr" for="camera">Sudut kamera</label>
-      <select id="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
+      <select id="camera" name="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
       <label class="sr" for="light">Waktu hari</label>
-      <select id="light"></select>
+      <select id="light" name="light"></select>
     </div>
 
     <aside class="ticket" id="ticket" aria-live="polite" hidden>
@@ -60,6 +69,7 @@
   <footer class="dock">
     <div class="dock-top">
       <p class="verdict" id="verdict"></p>
+      <button type="button" class="quiet marker-chip" id="jump-marker" hidden></button>
       <button type="button" class="quiet" id="random-vehicle">Pilih satu kendaraan</button>
       <div class="group" role="group" aria-label="Isi grafik" id="metric">
         <button type="button" data-value="queue" aria-pressed="true">Antrean</button><button type="button" data-value="wait">Waktu tunggu</button>
@@ -74,25 +84,25 @@
       <div class="pace">
         <output id="clock">00:00</output>
         <label class="sr" for="speed">Kecepatan</label>
-        <select id="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option><option value="16">16x</option><option value="32">32x</option></select>
+        <select id="speed" name="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option><option value="16">16x</option><option value="32">32x</option></select>
       </div>
     </div>
   </footer>
 
-  <dialog id="about" aria-labelledby="about-title">
+  <dialog id="about" closedby="any" aria-labelledby="about-title">
     <div class="dialog-head">
       <h2 id="about-title">Rincian pada menit <span id="about-time"></span></h2>
-      <form method="dialog"><button class="quiet">Tutup</button></form>
+      <form method="dialog"><button class="quiet" autofocus>Tutup</button></form>
     </div>
-    <div class="dialog-body" tabindex="0" autofocus>
-    <div class="scroll"><table id="table"></table></div>
+    <div class="dialog-body" tabindex="0">
+    <div class="scroll"><table id="table"><caption class="sr">Perbandingan metrik kedua lampu pada menit yang sedang dipilih</caption></table></div>
     <h2>Cara membaca</h2>
     <p>Kedua simpang menerima kendaraan yang persis sama, pada detik yang sama. Yang berbeda hanya lampunya. Klik satu kendaraan untuk melihat nasibnya di kedua sisi.</p>
     <p>Pita di bawah tiap simpang adalah pembagian hijau dalam satu siklus. Angka tambah atau kurang adalah selisihnya terhadap rencana Webster. Rencana adaptif baru ditetapkan di awal tiap siklus.</p>
     <h2>Batas model</h2>
     <p>Ini simulasi, bukan pengukuran di jalan. Tiap arah punya satu lajur, semua kendaraan lurus, dan tidak ada pejalan kaki. Bobot kendaraan, jarak waktu lepas, dan skenarionya adalah asumsi yang belum dikalibrasi.</p>
     <p>Simulator hanya menentukan kapan kendaraan tiba dan lepas. Gerak di antaranya disusun untuk tampilan. Antrean yang melewati ujung jalan tidak digambar, tetapi tetap dihitung.</p>
-    <p>Satu seed adalah satu percobaan acak. Untuk menilai kinerja, baca hasil 10 seed di <code>research/results</code>.</p>
+    <p>Satu seed adalah satu percobaan acak. Untuk menilai kinerja, baca hasil 20 percobaan (seed 11 sampai 30) di <code>research/results</code>.</p>
     </div>
   </dialog>
   <script type="module" src="/src/simulation/main.ts"></script>

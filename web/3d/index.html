@@ -28,7 +28,7 @@
         <a class="top-link" href="simulation/">Simulasi 1 jam</a>
         <a class="button sun compact" href="playground/">Buka playground</a>
       </div>
-      <button class="menu-toggle" type="button" popovertarget="menu" aria-label="Menu"><i></i><i></i></button>
+      <button class="menu-toggle" type="button" popovertarget="menu" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
     </header>
     <nav class="menu" id="menu" popover aria-label="Menu">
       <a href="#how-it-works">Pembagian</a>
@@ -79,11 +79,12 @@
 
           <div class="workbench-body">
             <table class="demo">
+              <caption class="sr">Demo pembagian waktu hijau satu siklus antara lampu tetap dan lampu adaptif</caption>
               <thead>
                 <tr>
                   <th scope="col" class="corner">
                     <span class="lamp">Mobil yang antre</span>
-                    <span class="corner-hint">Geser 0–40 mobil tiap arah</span>
+                    <span class="corner-hint">Geser 0 sampai 40 mobil tiap arah</span>
                   </th>
                   <th scope="col">
                     <span class="lamp">Lampu tetap</span>
@@ -152,6 +153,7 @@
 
         <div class="results-card">
           <table>
+            <caption class="sr">Perbandingan rata-rata waktu tunggu lampu adaptif terhadap lampu tetap Webster pada enam skenario</caption>
             <thead>
               <tr>
                 <th scope="col">Keadaan jalan</th>

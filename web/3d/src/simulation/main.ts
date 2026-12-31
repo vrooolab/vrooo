@@ -11,9 +11,11 @@ import type { ThemeId } from "../scene/themes.ts";
 import { Recorder } from "../sim/client.ts";
 import type { Recording, RecordingRequest, Track } from "../sim/recording.ts";
 import { cycleIndexAt, lightAt, planAt, queueAt, snapshotAt, totalQueueAt, waitAt } from "../sim/replay.ts";
+import { attachDialog } from "../ui/dialog.ts";
 import { PlanBar } from "../ui/plan-bar.ts";
+import { attachSlidingPill } from "../ui/segmented.ts";
 import { Timeline, clock } from "./timeline.ts";
-import type { TimelineMetric } from "./timeline.ts";
+import type { TimelineMarker, TimelineMetric } from "./timeline.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -24,9 +26,48 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
 const SCENARIO_LABEL: { [name: string]: string } = {
   normal: "Arus stabil", heavy: "Padat", uneven: "Satu arah dominan", surge: "Lonjakan dari utara", fluctuating: "Naik turun", shift: "Arus berpindah arah",
 };
+const SPEC_SHORT_LABEL: { [id: string]: string } = {
+  B0a: "Tetap sama rata",
+  B0b: "Webster",
+  B0d: "Webster 2 jadwal",
+  B0e: "2 jadwal telat 10m",
+  A1: "Adaptif antrean",
+  A2: "Adaptif V1",
+  A3: "Adaptif V2",
+  A7: "V1 tanpa bobot",
+  A8: "V1 excess-min",
+  A9: "V1 min 25%",
+  A10: "V2 min 25%",
+};
+const SCENARIO_MARKER: { [name: string]: TimelineMarker } = {
+  shift: {
+    startMs: 1_800_000,
+    label: "30 mnt · arus pindah E/W",
+    compactLabel: "30 mnt",
+    jumpMs: 1_860_000,
+    chipLabel: "Ke menit 30",
+  },
+  surge: {
+    startMs: 1_200_000,
+    endMs: 1_800_000,
+    label: "20 s.d. 30 mnt · lonjakan Utara",
+    compactLabel: "20 s.d. 30 mnt",
+    jumpMs: 1_320_000,
+    chipLabel: "Ke menit 22",
+  },
+};
 const CLASS_LABEL: { [id: string]: string } = { motorcycle: "Motor", car: "Mobil", heavy: "Kendaraan berat" };
 /** Jalan masih kosong pada menit-menit pertama, jadi pemutaran dimulai sedikit setelahnya. */
 const START_MS = 240_000;
+const SEED_MIN = 1;
+const SEED_MAX = 9999;
+
+const params = new URLSearchParams(window.location.search);
+const paramScenario = params.get("scenario");
+const initialScenario = SCENARIOS.some((s) => s.name === paramScenario) ? paramScenario! : "shift";
+const paramTime = params.get("t");
+const parsedTimeS = paramTime !== null && paramTime.trim() !== "" ? Number(paramTime) : NaN;
+const initialTimeMs = Number.isFinite(parsedTimeS) && parsedTimeS >= 0 && parsedTimeS <= 3600 ? parsedTimeS * 1000 : START_MS;
 
 const stageEl = $("stage");
 const ui = {
@@ -34,10 +75,15 @@ const ui = {
   specs: [$<HTMLSelectElement>("spec-0"), $<HTMLSelectElement>("spec-1")] as const,
   perception: $<HTMLSelectElement>("perception"),
   seed: $<HTMLInputElement>("seed"),
+  seedDec: $<HTMLButtonElement>("seed-dec"),
+  seedInc: $<HTMLButtonElement>("seed-inc"),
+  seedRand: $<HTMLButtonElement>("seed-rand"),
   speed: $<HTMLSelectElement>("speed"),
   play: $<HTMLButtonElement>("play"),
   status: $("status"),
   verdict: $("verdict"),
+  delta1: $("delta-1"),
+  jumpMarker: $<HTMLButtonElement>("jump-marker"),
   ticket: $("ticket"),
   follow: $<HTMLButtonElement>("follow"),
   about: $<HTMLDialogElement>("about"),
@@ -45,7 +91,8 @@ const ui = {
 
 const recs: [Recording | null, Recording | null] = [null, null];
 const wanted: [string, string] = ["", ""];
-let time = START_MS;
+let time = initialTimeMs;
+let firstLoad = true;
 let playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let selected: VehicleRef | null = null;
 let metric: TimelineMetric = "queue";
@@ -66,11 +113,15 @@ function options(select: HTMLSelectElement, items: [string, string][], value: st
   select.replaceChildren(...items.map(([v, text]) => new Option(text, v, false, v === value)));
 }
 
-options(ui.scenario, SCENARIOS.map((s) => [s.name, SCENARIO_LABEL[s.name] ?? s.name]), "shift");
-const specItems = DEFAULT_SPECS.map((s): [string, string] => [s.id, `${s.id} ${s.label}`]);
+options(ui.scenario, SCENARIOS.map((s) => [s.name, SCENARIO_LABEL[s.name] ?? s.name]), initialScenario);
+const specItems = DEFAULT_SPECS.map((s): [string, string] => [s.id, `${s.id} · ${SPEC_SHORT_LABEL[s.id] ?? s.label}`]);
 options(ui.specs[0], specItems, "B0b");
 options(ui.specs[1], specItems, "A10");
 options($<HTMLSelectElement>("light"), Object.entries(THEMES).map(([id, t]) => [id, t.label]), "day");
+
+attachDialog(ui.about);
+attachSlidingPill($("views"));
+attachSlidingPill($("metric"));
 
 let stage: Stage | null = null;
 try {
@@ -102,15 +153,36 @@ const recorders = ([0, 1] as const).map(
     ),
 );
 
+function syncSeedButtons(seed: number): void {
+  ui.seedDec.disabled = seed <= SEED_MIN;
+  ui.seedInc.disabled = seed >= SEED_MAX;
+}
+
+function setSeed(next: number): void {
+  const clamped = Math.min(SEED_MAX, Math.max(SEED_MIN, Math.round(next) || SEED_MIN));
+  ui.seed.value = String(clamped);
+  syncSeedButtons(clamped);
+  requestRecordings();
+}
+
+function syncMarkerChip(): void {
+  const marker = SCENARIO_MARKER[ui.scenario.value] ?? null;
+  ui.jumpMarker.hidden = marker === null;
+  if (marker !== null) ui.jumpMarker.textContent = marker.chipLabel;
+}
+
 /** Meminta rekaman baru hanya untuk sisi yang berubah. */
 function requestRecordings(): void {
-  const seed = Math.min(9999, Math.max(1, Math.round(Number(ui.seed.value)) || 1));
+  const seed = Math.min(SEED_MAX, Math.max(SEED_MIN, Math.round(Number(ui.seed.value)) || SEED_MIN));
   ui.seed.value = String(seed);
+  syncSeedButtons(seed);
+  syncMarkerChip();
   const nextTraffic = `${ui.scenario.value}|${seed}`;
   if (nextTraffic !== traffic) {
-    // Kendaraannya berbeda, jadi mulai dari awal lagi dan lepaskan pilihan.
+    // Kendaraannya berbeda, jadi mulai dari awal lagi (kecuali saat tautan ?t= awal) dan lepaskan pilihan.
     traffic = nextTraffic;
-    time = START_MS;
+    time = firstLoad ? initialTimeMs : START_MS;
+    firstLoad = false;
     selectVehicle(null);
   }
   ([0, 1] as const).forEach((i) => {
@@ -136,7 +208,7 @@ function onRecordings(): void {
     $(`legend-${i}`).textContent = name;
     $(`spec-name-${i}`).textContent = specLabel(ui.specs[i]!.value);
   });
-  timeline.setData(r, names, metric);
+  timeline.setData(r, names, metric, SCENARIO_MARKER[ui.scenario.value] ?? null);
   stageEl.removeAttribute("aria-busy");
   ui.status.hidden = stage !== null;
   if (stage === null) ui.status.textContent = "Browser ini tidak bisa menampilkan 3D (WebGL 2). Angka dan grafik di bawah tetap berjalan.";
@@ -160,10 +232,18 @@ function drawVerdict(r: [Recording, Recording]): void {
   const [a, b] = [snapshotAt(r[0], time), snapshotAt(r[1], time)];
   const names = sideNames();
   if (a.departed < 30 || b.departed < 30 || a.meanWaitS === 0) {
+    ui.delta1.hidden = true;
     ui.verdict.textContent = "Belum cukup kendaraan yang lewat untuk dibandingkan.";
     return;
   }
   const pct = ((b.meanWaitS - a.meanWaitS) / a.meanWaitS) * 100;
+  if (Math.abs(pct) < 1) {
+    ui.delta1.hidden = true;
+  } else {
+    ui.delta1.hidden = false;
+    ui.delta1.dataset.kind = pct < 0 ? "better" : "worse";
+    ui.delta1.textContent = `${pct < 0 ? "−" : "+"}${Math.abs(pct).toFixed(0)}%`;
+  }
   const text =
     Math.abs(pct) < 1
       ? "Sejauh ini rata-rata tunggu keduanya setara."
@@ -204,11 +284,14 @@ function drawTable(r: [Recording, Recording]): void {
     cells.forEach((text, i) => tr.append(Object.assign(document.createElement(i === 0 ? "th" : tag), { textContent: text })));
     return tr;
   };
+  const caption = document.createElement("caption");
+  caption.className = "sr";
+  caption.textContent = "Perbandingan metrik kedua lampu pada menit yang sedang dipilih";
   const head = document.createElement("thead");
   head.append(line("th", ["", ...sideNames()]));
   const body = document.createElement("tbody");
   body.append(...rows.map((row) => line("td", row)));
-  $("table").replaceChildren(head, body);
+  $("table").replaceChildren(caption, head, body);
 }
 
 let lastPanel = 0;
@@ -270,7 +353,28 @@ function toggleGroup(id: string, onPick: (value: string) => void): void {
 }
 
 for (const c of [ui.scenario, ...ui.specs, ui.perception, ui.seed]) c.addEventListener("change", requestRecordings);
-$("settings").addEventListener("submit", (e) => e.preventDefault());
+ui.seed.addEventListener("input", () => {
+  const n = Math.round(Number(ui.seed.value));
+  if (Number.isFinite(n) && n >= SEED_MIN && n <= SEED_MAX) syncSeedButtons(n);
+});
+ui.seedDec.addEventListener("click", () => setSeed((Number(ui.seed.value) || SEED_MIN) - 1));
+ui.seedInc.addEventListener("click", () => setSeed((Number(ui.seed.value) || SEED_MIN) + 1));
+ui.seedRand.addEventListener("click", () => {
+  const current = Math.round(Number(ui.seed.value)) || SEED_MIN;
+  let next = current;
+  while (next === current) next = SEED_MIN + Math.floor(Math.random() * (SEED_MAX - SEED_MIN + 1));
+  setSeed(next);
+});
+ui.jumpMarker.addEventListener("click", () => {
+  const marker = SCENARIO_MARKER[ui.scenario.value];
+  if (marker === undefined) return;
+  time = marker.jumpMs;
+  refresh();
+});
+$("settings").addEventListener("submit", (e) => {
+  e.preventDefault();
+  requestRecordings();
+});
 $("settings-toggle").addEventListener("click", (e) => {
   const open = $("settings").classList.toggle("open");
   (e.currentTarget as HTMLElement).setAttribute("aria-expanded", String(open));
@@ -283,7 +387,7 @@ toggleGroup("views", (v) => {
 toggleGroup("metric", (v) => {
   metric = v as TimelineMetric;
   const r = ready();
-  if (r !== null) timeline.setData(r, sideNames(), metric);
+  if (r !== null) timeline.setData(r, sideNames(), metric, SCENARIO_MARKER[ui.scenario.value] ?? null);
 });
 $<HTMLSelectElement>("camera").addEventListener("change", (e) => {
   stage?.setFollowing(false);

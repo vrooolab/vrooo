@@ -12,6 +12,7 @@
     <h1><a href="../" aria-label="VROOO, ke halaman depan"><img src="/logo.png" alt="" width="92" height="25"></a></h1>
     <nav class="pages" aria-label="Pindah halaman">
       <a href="../">Beranda</a>
+      <a href="./" aria-current="page">Playground</a>
       <a href="../simulation/">Simulasi 1 jam</a>
     </nav>
     <button type="button" id="greens-open" class="quiet bar-end">Atur<span class="wide"> lampu tetap</span></button>
@@ -24,7 +25,7 @@
       <div class="view"><div class="plan" id="plan-0"></div></div>
     </section>
     <section class="pane" aria-labelledby="name-1">
-      <div class="sign"><div><h2 class="key key-1" id="name-1">Lampu adaptif</h2><p class="spec">Mengikuti antrean</p><p class="stat" id="stat-1"></p></div></div>
+      <div class="sign"><div><h2 class="key key-1" id="name-1">Lampu adaptif</h2><span class="delta-badge" id="delta-1" hidden></span><p class="spec">Mengikuti antrean</p><p class="stat" id="stat-1"></p></div></div>
       <div class="view"><div class="plan" id="plan-1"></div></div>
     </section>
 
@@ -33,9 +34,9 @@
         <button type="button" data-value="left">Tetap</button><button type="button" data-value="both" aria-pressed="true">Keduanya</button><button type="button" data-value="right">Adaptif</button>
       </div>
       <label class="sr" for="camera">Sudut kamera</label>
-      <select id="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
+      <select id="camera" name="camera"><option value="aerial">Dari udara</option><option value="top">Tegak lurus</option><option value="street">Dari jalan</option></select>
       <label class="sr" for="light">Waktu hari</label>
-      <select id="light"></select>
+      <select id="light" name="light"></select>
     </div>
 
     <p class="status" id="failed" hidden>Browser ini tidak bisa menampilkan 3D (WebGL 2). Tombol arah dan angka di bawah tetap berjalan.</p>
@@ -43,7 +44,13 @@
   </main>
 
   <footer class="dock">
-    <p class="verdict" id="verdict"></p>
+    <div class="verdict-row">
+      <p class="verdict" id="verdict"></p>
+      <div class="quick-actions">
+        <button type="button" id="jump-cycle" class="quiet" hidden>Lompat ke siklus berikutnya</button>
+        <button type="button" id="preset-north" class="quiet">Bikin Utara macet</button>
+      </div>
+    </div>
     <div class="tools">
       <div class="tool">
         <span id="kind-label">Kendaraan</span>
@@ -66,17 +73,17 @@
       </div>
       <div class="tool run">
         <label for="flow">Arus otomatis</label>
-        <select id="flow"><option value="0">Mati</option><option value="0.35">Sepi</option><option value="0.7">Ramai</option><option value="1.05">Padat</option></select>
+        <select id="flow" name="flow"><option value="0">Mati</option><option value="0.35">Sepi</option><option value="0.7">Ramai</option><option value="1.05">Padat</option></select>
       </div>
       <div class="tool">
         <label for="speed">Kecepatan</label>
-        <select id="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option></select>
+        <select id="speed" name="speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option><option value="8">8x</option></select>
       </div>
       <div class="tool end"><button type="button" id="clear">Kosongkan</button><button type="button" id="play" class="play">Jeda</button></div>
     </div>
   </footer>
 
-  <dialog id="greens" aria-labelledby="greens-title">
+  <dialog id="greens" closedby="any" aria-labelledby="greens-title">
     <div class="dialog-head"><h2 id="greens-title">Atur lampu tetap</h2></div>
     <div class="dialog-body">
     <p>Detik hijau tiap arah. Panjang siklus lampu adaptif selalu sama dengan lampu tetap, jadi yang diadu hanya cara membagi hijaunya.</p>

@@ -7,7 +7,8 @@ import { makeRng } from "../../../../simulator/src/rng.ts";
 import { Builder } from "./builder.ts";
 import { ARMS, CORNER, LANE, ROAD_END, ROAD_HALF, SIDEWALK, STOP } from "./layout.ts";
 import type { Vec } from "./layout.ts";
-import { asphaltTexture, glowTexture, grassTexture, leafTextures, pavingTexture } from "./textures.ts";
+import { asphaltPbrMaps, glowTexture, grassTexture, leafTextures, pavingPbrMaps } from "./textures.ts";
+import type { PbrMaps } from "./textures.ts";
 import type { Theme } from "./themes.ts";
 
 const FACADES = ["#c9bda6", "#b1aca0", "#d6cab2", "#9d968b", "#bfa88f", "#8b9391", "#d9d2c3", "#a9806a"];
@@ -238,12 +239,50 @@ const BLOCKS = [
   { sx: 1, sz: 1, block: "park", rowsFrom: 74 },
 ] as const;
 
+const RAIN_COUNT = 480;
+const RAIN_SPAN = 136;
+const RAIN_HEIGHT = 44;
+
+function setRepeat(maps: PbrMaps, rx: number, ry: number): PbrMaps {
+  maps.map.repeat.set(rx, ry);
+  maps.roughnessMap.repeat.set(rx, ry);
+  maps.bumpMap.repeat.set(rx, ry);
+  return maps;
+}
+
+function rainStreakGeometry(): BufferGeometry {
+  const hw = 0.024;
+  const hh = 1.4;
+  const pos = new Float32Array([
+    -hw, -hh, 0, hw, -hh, 0, hw, hh, 0, -hw, hh, 0,
+    0, -hh, -hw, 0, -hh, hw, 0, hh, hw, 0, hh, -hw,
+  ]);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  return g;
+}
+
 export class City {
   readonly group = new Group();
   private glass = new MeshStandardMaterial({ roughness: 0.2, metalness: 0.5 });
   private glassLit = new MeshStandardMaterial({ roughness: 0.4 });
   private bulbs = new MeshBasicMaterial();
+  private roadMats: MeshStandardMaterial[] = [];
+  private pavementMat: MeshStandardMaterial;
+  private poolMat: MeshBasicMaterial;
   private pools: InstancedMesh;
+  private windTime = { value: 0 };
+  private windAmp = { value: 0.11 };
+  private isRain = false;
+  private rain: InstancedMesh;
+  private rainX = new Float32Array(RAIN_COUNT);
+  private rainY = new Float32Array(RAIN_COUNT);
+  private rainZ = new Float32Array(RAIN_COUNT);
+  private rainSpeed = new Float32Array(RAIN_COUNT);
+  private rainMat = new Matrix4();
+  private rainTilt = new Matrix4().makeRotationZ(0.14);
+  private lastRainTime = -1;
 
   constructor() {
     const rand = makeRng(20);
@@ -359,6 +398,25 @@ export class City {
       }
 
     const leaves = new MeshLambertMaterial({ ...leafTextures(), alphaTest: 0.5, vertexColors: true, side: DoubleSide });
+    leaves.customProgramCacheKey = () => "vrooo-foliage-wind";
+    leaves.onBeforeCompile = (shader) => {
+      shader.uniforms.uWindTime = this.windTime;
+      shader.uniforms.uWindAmp = this.windAmp;
+      shader.vertexShader = "uniform float uWindTime;\nuniform float uWindAmp;\n" + shader.vertexShader;
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        float windMask = smoothstep(0.4, 3.2, position.y);
+        float windPhase = 0.0;
+        #ifdef USE_INSTANCING
+          windPhase = instanceMatrix[3].x * 0.17 + instanceMatrix[3].z * 0.23;
+        #endif
+        float gust = sin(uWindTime * 1.45 + windPhase + position.y * 0.35);
+        float flutter = cos(uWindTime * 2.1 + windPhase * 1.3 + position.x * 0.7) * 0.45;
+        transformed.x += (gust + flutter) * uWindAmp * windMask;
+        transformed.z += sin(uWindTime * 1.15 + windPhase * 0.9 + position.z * 0.5) * uWindAmp * 0.65 * windMask;`,
+      );
+    };
     const bark = new MeshLambertMaterial({ vertexColors: true });
     const trunk = new Builder().add(TRUNK, "#5b4a38", scaled(0, 1.6, 0, 1, 3.4, 1)).build();
     this.group.add(
@@ -382,35 +440,50 @@ export class City {
     this.group.add(new Mesh(bulbs.build(), this.bulbs));
 
     add(new Mesh(new PlaneGeometry(900, 900).rotateX(-Math.PI / 2).translate(0, -0.02, 0), new MeshLambertMaterial({ map: grassTexture() })), false);
-    const pavement = new MeshLambertMaterial({ map: pavingTexture() });
+    const pavingMaps = pavingPbrMaps();
+    this.pavementMat = new MeshStandardMaterial({ ...pavingMaps, bumpScale: 0.025, roughness: 0.88, metalness: 0.02 });
     for (const yaw of [0, 1, 2, 3]) {
-      const m = new Mesh(sidewalk(), pavement);
+      const m = new Mesh(sidewalk(), this.pavementMat);
       m.rotation.y = (yaw * Math.PI) / 2;
       add(m, false);
     }
+    const straightMaps = setRepeat(asphaltPbrMaps({ tracks: true }), 1, 30);
+    const straightMat = new MeshStandardMaterial({ ...straightMaps, bumpScale: 0.035, metalness: 0.04, roughness: 0.88 });
+    const centerMaps = setRepeat(asphaltPbrMaps({ tracks: false }), 2, 2);
+    const centerMat = new MeshStandardMaterial({ ...centerMaps, bumpScale: 0.035, metalness: 0.04, roughness: 0.88 });
+    this.roadMats = [straightMat, centerMat];
     for (const turned of [false, true]) {
-      const map = asphaltTexture();
-      map.repeat.set(2, 60);
-      const road = new Mesh(new PlaneGeometry((ROAD_HALF + 0.1) * 2, ROAD_END * 2).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map }));
+      const road = new Mesh(new PlaneGeometry((ROAD_HALF + 0.1) * 2, ROAD_END * 2).rotateX(-Math.PI / 2), straightMat);
       road.position.y = turned ? 0.02 : 0.015;
       if (turned) road.rotation.y = Math.PI / 2;
       add(road, false);
     }
     // Aspal di lengkung sudut.
-    const map = asphaltTexture();
-    map.repeat.set(4, 4);
-    const box = new Mesh(new PlaneGeometry(2 * (ROAD_HALF + CORNER), 2 * (ROAD_HALF + CORNER)).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map }));
+    const box = new Mesh(new PlaneGeometry(2 * (ROAD_HALF + CORNER), 2 * (ROAD_HALF + CORNER)).rotateX(-Math.PI / 2), centerMat);
     box.position.y = 0.025;
     add(box, false);
 
-    this.pools = new InstancedMesh(
-      new PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-      new MeshBasicMaterial({ map: glowTexture(), color: "#ffcf87", transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending }),
-      poolAt.length,
-    );
+    this.poolMat = new MeshBasicMaterial({ map: glowTexture(), color: "#ffcf87", transparent: true, opacity: 0.34, depthWrite: false, blending: AdditiveBlending });
+    this.pools = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), this.poolMat, poolAt.length);
     poolAt.forEach((m, i) => this.pools.setMatrixAt(i, m));
     this.pools.frustumCulled = false;
     this.group.add(this.pools);
+
+    const rainRand = makeRng(31);
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      this.rainX[i] = (rainRand() - 0.5) * RAIN_SPAN;
+      this.rainY[i] = rainRand() * RAIN_HEIGHT;
+      this.rainZ[i] = (rainRand() - 0.5) * RAIN_SPAN;
+      this.rainSpeed[i] = 26 + rainRand() * 14;
+    }
+    this.rain = new InstancedMesh(
+      rainStreakGeometry(),
+      new MeshBasicMaterial({ color: "#d4e4f4", transparent: true, opacity: 0.44, depthWrite: false, side: DoubleSide, forceSinglePass: true }),
+      RAIN_COUNT,
+    );
+    this.rain.frustumCulled = false;
+    this.rain.visible = false;
+    this.group.add(this.rain);
   }
 
   setTheme(theme: Theme): void {
@@ -419,6 +492,35 @@ export class City {
     this.glassLit.emissive.set(theme.lampsOn ? theme.glassLit : "#000000");
     this.glassLit.emissiveIntensity = 0.75;
     this.bulbs.color.set(theme.lampsOn ? "#fff0c8" : "#cfd4d2");
+    this.poolMat.opacity = theme.rain ? 0.44 : 0.34;
     this.pools.visible = theme.lampsOn;
+    for (const mat of this.roadMats) {
+      mat.color.set(theme.asphaltColor);
+      mat.roughness = theme.asphaltRoughness;
+      mat.envMapIntensity = theme.asphaltEnv;
+    }
+    this.pavementMat.roughness = theme.pavingRoughness;
+    this.isRain = theme.rain;
+    this.lastRainTime = -1;
+  }
+
+  update(nowSec: number, reducedMotion: boolean): void {
+    if (reducedMotion) {
+      this.windTime.value = 0;
+      this.windAmp.value = 0;
+      this.rain.visible = false;
+      return;
+    }
+    this.windTime.value = nowSec;
+    this.windAmp.value = this.isRain ? 0.18 : 0.11;
+    this.rain.visible = this.isRain;
+    if (!this.isRain || nowSec === this.lastRainTime) return;
+    this.lastRainTime = nowSec;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const y = (((this.rainY[i]! - nowSec * this.rainSpeed[i]!) % RAIN_HEIGHT) + RAIN_HEIGHT) % RAIN_HEIGHT;
+      this.rainMat.copy(this.rainTilt).setPosition(this.rainX[i]!, y, this.rainZ[i]!);
+      this.rain.setMatrixAt(i, this.rainMat);
+    }
+    this.rain.instanceMatrix.needsUpdate = true;
   }
 }

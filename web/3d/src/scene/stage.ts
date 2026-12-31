@@ -1,6 +1,7 @@
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera,
-  PMREMGenerator, PlaneGeometry, Raycaster, RingGeometry, Scene, Vector3, WebGLRenderer, ConeGeometry, Plane, Vector2,
+  ACESFilmicToneMapping, BackSide, Color, ConeGeometry, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial,
+  PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Raycaster, RingGeometry, Scene, ShaderMaterial,
+  SphereGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -70,6 +71,45 @@ export interface PaneRect {
   h: number;
 }
 
+interface CameraAnim {
+  fromPos: Vector3;
+  toPos: Vector3;
+  fromTarget: Vector3;
+  toTarget: Vector3;
+  startMs: number;
+  durationMs: number;
+}
+
+const SKY_VERTEX = /* glsl */ `
+varying vec3 vDir;
+void main() {
+  vDir = normalize(position);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SKY_FRAGMENT = /* glsl */ `
+uniform vec3 uTop;
+uniform vec3 uHorizon;
+uniform vec3 uSunDir;
+uniform vec3 uSunGlow;
+uniform float uSunGlowPower;
+varying vec3 vDir;
+void main() {
+  vec3 dir = normalize(vDir);
+  float h = pow(clamp(dir.y, 0.0, 1.0), 0.42);
+  vec3 col = mix(uHorizon, uTop, h);
+  float sunAmt = pow(max(dot(dir, uSunDir), 0.0), 14.0);
+  col += uSunGlow * sunAmt * uSunGlowPower;
+  if (dir.y < 0.0) {
+    col = mix(uHorizon, uHorizon * 0.85, clamp(-dir.y * 4.0, 0.0, 1.0));
+  }
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
+
 /** Satu kota dan satu kamera, digambar dua kali: sekali untuk tiap sisi, masing-masing dengan kendaraan dan lampunya. */
 export class Stage {
   readonly sides: Side[];
@@ -78,6 +118,20 @@ export class Stage {
   private camera = new PerspectiveCamera(FOV, 1, 1, 700);
   private controls: OrbitControls | null = null;
   private city = new City();
+  private sky: Mesh;
+  private skyUniforms = {
+    uTop: { value: new Color("#6eb3e3") },
+    uHorizon: { value: new Color("#cde6f5") },
+    uSunDir: { value: new Vector3(80, 82, -22).normalize() },
+    uSunGlow: { value: new Color("#fff4d8") },
+    uSunGlowPower: { value: 0.45 },
+  };
+  private reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private lastStill = false;
+  private raining = false;
+  private camAnim: CameraAnim | null = null;
+  private presetReady = false;
+  private tmpVec = new Vector3();
   private zoom: number;
   private labelsFrom: () => number;
   private zone: Mesh;
@@ -87,6 +141,7 @@ export class Stage {
   private sun = new DirectionalLight();
   private container: HTMLElement;
   private dirty = true;
+  private shadowDirty = true;
   private lastT = -1;
   private selected: VehicleRef | null = null;
   private following = false;
@@ -97,6 +152,7 @@ export class Stage {
   private drew = false;
   private stalls = 0;
   private slow = { frames: 0, ms: 0 };
+  private lastStatKey = "";
 
   constructor(canvas: HTMLCanvasElement, container: HTMLElement, panes: HTMLElement[], options: StageOptions = { interactive: true }) {
     this.container = container;
@@ -129,7 +185,19 @@ export class Stage {
       new MeshBasicMaterial({ color: "#f4cf77", transparent: true, opacity: 0.34, depthWrite: false }),
     );
     this.zone.visible = false;
-    this.scene.add(this.hemi, this.sun, this.city.group, this.zone);
+    this.sky = new Mesh(
+      new SphereGeometry(560, 24, 14),
+      new ShaderMaterial({
+        uniforms: this.skyUniforms,
+        vertexShader: SKY_VERTEX,
+        fragmentShader: SKY_FRAGMENT,
+        side: BackSide,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    this.sky.renderOrder = -1;
+    this.scene.add(this.sky, this.hemi, this.sun, this.city.group, this.zone);
 
     this.sides = panes.map((pane) => this.makeSide(pane, options));
     if (options.interactive) {
@@ -139,8 +207,9 @@ export class Stage {
       this.controls.minDistance = 14;
       this.controls.maxDistance = 190;
       this.controls.maxPolarAngle = Math.PI * 0.47;
+      this.controls.addEventListener("start", () => (this.camAnim = null));
       this.controls.addEventListener("change", () => (this.dirty = true));
-      this.setPreset("aerial");
+      this.setPreset("aerial", true);
     }
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
@@ -174,12 +243,22 @@ export class Stage {
   setRecording(side: 0 | 1, rec: Track): void {
     this.sides[side]!.rec = rec;
     this.lastT = -1;
+    this.shadowDirty = true;
   }
 
   setTheme(id: ThemeId): void {
     const t = THEMES[id];
-    (this.scene.background as Color).set(t.sky);
-    (this.scene.fog as Fog).color.set(t.sky);
+    this.raining = t.rain;
+    (this.scene.background as Color).set(t.skyHorizon);
+    const fog = this.scene.fog as Fog;
+    fog.color.set(t.skyHorizon);
+    fog.near = t.fogNear;
+    fog.far = t.fogFar;
+    this.skyUniforms.uTop.value.set(t.skyTop);
+    this.skyUniforms.uHorizon.value.set(t.skyHorizon);
+    this.skyUniforms.uSunGlow.value.set(t.sunGlow);
+    this.skyUniforms.uSunGlowPower.value = t.sunGlowPower;
+    this.skyUniforms.uSunDir.value.set(...t.sunPos).normalize();
     this.hemi.color.set(t.hemiSky);
     this.hemi.groundColor.set(t.hemiGround);
     this.hemi.intensity = t.hemi;
@@ -193,16 +272,34 @@ export class Stage {
       s.signals.setTheme(t);
     }
     this.lastT = -1;
+    this.shadowDirty = true;
+    this.dirty = true;
   }
 
-  setPreset(id: CameraPreset): void {
+  setPreset(id: CameraPreset, instant = false): void {
     this.preset = id;
     const p = PRESETS[id];
     if (this.controls === null) return;
-    this.camera.position.set(...p.pos);
-    if (id !== "street") this.camera.position.multiplyScalar(this.zoom);
-    this.controls.target.set(...p.target);
-    this.controls.update();
+    const toPos = new Vector3(...p.pos);
+    if (id !== "street") toPos.multiplyScalar(this.zoom);
+    const toTarget = new Vector3(...p.target);
+    if (instant || this.reducedMotion.matches || !this.presetReady) {
+      this.camAnim = null;
+      this.camera.position.copy(toPos);
+      this.controls.target.copy(toTarget);
+      this.controls.update();
+      this.presetReady = true;
+      this.dirty = true;
+      return;
+    }
+    this.camAnim = {
+      fromPos: this.camera.position.clone(),
+      toPos,
+      fromTarget: this.controls.target.clone(),
+      toTarget,
+      startMs: performance.now(),
+      durationMs: 460,
+    };
     this.dirty = true;
   }
 
@@ -223,6 +320,7 @@ export class Stage {
   setFollowing(on: boolean): void {
     if (this.controls === null) return;
     if (on && !this.following) {
+      this.camAnim = null;
       const dir = this.camera.position.clone().sub(this.controls.target).setLength(48);
       this.controls.target.set(0, 0, 0);
       this.camera.position.copy(dir);
@@ -318,17 +416,38 @@ export class Stage {
 
   /** `labelOf` mengisi label tiap arah. Mengembalikan false bila tidak ada yang perlu digambar ulang. */
   render(t: number, labelOf?: (rec: Track, armId: string) => { text: string; light: string }): boolean {
+    const nowMs = performance.now();
+    if (this.camAnim !== null && this.controls !== null) {
+      const a = this.camAnim;
+      const u = Math.min(1, Math.max(0, (nowMs - a.startMs) / a.durationMs));
+      const k = 1 - (1 - u) ** 3;
+      this.camera.position.lerpVectors(a.fromPos, a.toPos, k);
+      this.controls.target.lerpVectors(a.fromTarget, a.toTarget, k);
+      this.dirty = true;
+      if (u >= 1) this.camAnim = null;
+    }
     this.controls?.update();
     this.adaptResolution();
+    const still = this.reducedMotion.matches;
+    const stillChanged = still !== this.lastStill;
+    this.lastStill = still;
     const moved = t !== this.lastT;
-    this.drew = moved || this.dirty;
+    const ambient = !still && (this.sides.length === 1 || this.raining);
+    this.drew = moved || this.dirty || stillChanged || ambient;
     if (!this.drew) return false;
+    this.city.update(still ? 0 : nowMs / 1000, still);
     this.dirty = false;
     this.lastT = t;
-    if (this.frames++ % 2 === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (this.shadowDirty || (moved && this.frames++ % 2 === 0)) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.shadowDirty = false;
+    }
     const H = this.container.clientHeight;
-    const v = new Vector3();
+    const v = this.tmpVec;
     const labelsFrom = this.labelsFrom();
+    let maxCalls = 0;
+    let totalCalls = 0;
+    let maxTris = 0;
 
     for (const s of this.sides) {
       const r = this.rectOf(s.pane);
@@ -354,11 +473,17 @@ export class Stage {
       if (this.shift[0] !== 0 || this.shift[1] !== 0) cam.setViewOffset(r.w, r.h, -this.shift[0] * r.w, -this.shift[1] * r.h, r.w, r.h);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld();
+      this.sky.position.copy(cam.position);
+      this.sky.updateMatrixWorld();
 
       for (const other of this.sides) other.group.visible = other === s;
       this.renderer.setViewport(r.x, H - r.y - r.h, r.w, r.h);
       this.renderer.setScissor(r.x, H - r.y - r.h, r.w, r.h);
       this.renderer.render(this.scene, cam);
+      const calls = this.renderer.info.render.calls;
+      totalCalls += calls;
+      if (calls > maxCalls) maxCalls = calls;
+      if (this.renderer.info.render.triangles > maxTris) maxTris = this.renderer.info.render.triangles;
 
       if (s.rec === null || labelOf === undefined) continue;
       ARMS.forEach((a, i) => {
@@ -374,6 +499,19 @@ export class Stage {
         el.dataset.light = l.light;
         el.style.transform = `translate(-50%, -50%) translate(${px.toFixed(1)}px, ${(((1 - v.y) / 2) * r.h).toFixed(1)}px)`;
       });
+    }
+    const { geometries, textures } = this.renderer.info.memory;
+    const programs = this.renderer.info.programs?.length ?? 0;
+    const statKey = `${maxCalls}|${totalCalls}|${geometries}|${textures}|${programs}`;
+    if (statKey !== this.lastStatKey) {
+      this.lastStatKey = statKey;
+      const ds = this.renderer.domElement.dataset;
+      ds.calls = String(maxCalls);
+      ds.totalCalls = String(totalCalls);
+      ds.triangles = String(maxTris);
+      ds.geometries = String(geometries);
+      ds.textures = String(textures);
+      ds.programs = String(programs);
     }
     return true;
   }
